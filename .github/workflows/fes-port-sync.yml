@@ -13,5 +13,5 @@ jobs:
     uses: fes-system/fes/.github/workflows/port-sync.yml@port-workflows-v4
     with:
       upstream_repo: https://github.com/MiSTer-devel/PSX_MiSTer
-      mirror_branch: master
+      mirror_branch: main
     secrets: inherit
