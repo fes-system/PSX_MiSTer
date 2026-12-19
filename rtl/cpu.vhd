@@ -2040,7 +2040,7 @@ begin
    gscratchpad: for i in 0 to 3 generate
    begin
       icache: entity work.dpram
-      generic map ( addr_width => 8, data_width => 8)
+      generic map ( addr_width => 8, data_width => 8, mode => "sdp_ab_qa")
       port map
       (
          clock_a     => clk1x,

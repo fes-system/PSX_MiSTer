@@ -247,7 +247,8 @@ begin
       addr_width_a  => 7,
       data_width_a  => 8,
       addr_width_b  => 4,
-      data_width_b  => 64
+      data_width_b  => 64,
+      mode => "tdp_b" -- FES: Agilex 5 block RAM shape, see dpram.vhd
    )
    port map
    (

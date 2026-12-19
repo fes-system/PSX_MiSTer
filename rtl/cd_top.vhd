@@ -3205,7 +3205,8 @@ begin
    generic map 
    ( 
       addr_width => 7, 
-      data_width => 55
+      data_width => 55,
+      mode => "tdp_a" -- FES: Agilex 5 block RAM shape, see dpram.vhd
    )
    port map
    (

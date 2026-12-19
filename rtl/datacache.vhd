@@ -71,7 +71,7 @@ architecture arch of datacache is
 begin 
 
    iRamMemory: entity work.dpram
-   generic map ( addr_width => SIZEBITS, data_width => BITWIDTH)
+   generic map ( addr_width => SIZEBITS, data_width => BITWIDTH, mode => "sdp_ba")
    port map
    (
       clock_a     => clk2x,
@@ -88,7 +88,7 @@ begin
    );
    
    iRamaddrsave: entity work.dpram
-   generic map ( addr_width => SIZEBITS, data_width => ADDRSAVEBITS + 1)
+   generic map ( addr_width => SIZEBITS, data_width => ADDRSAVEBITS + 1, mode => "sdp_ba")
    port map
    (
       clock_a     => clk2x,

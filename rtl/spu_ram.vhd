@@ -146,7 +146,7 @@ begin
    captureram_we <= '1' when (ram_request = '1' and ram_rnw = '0' and ram_isCapture = '1') else '0';
 
    iram_capture: entity work.dpram
-   generic map (addr_width => 11, data_width => 16)
+   generic map (addr_width => 11, data_width => 16, mode => "tdp_a")
    port map
    (
       clock_a     => clk1x,
@@ -168,7 +168,7 @@ begin
    reverbram_we <= '1' when (ram_request = '1' and ram_rnw = '0' and ram_ReverbSpace = '1') else '0';
 
    iram_reverb: entity work.dpram
-   generic map (addr_width => 15, data_width => 16)
+   generic map (addr_width => 15, data_width => 16, mode => "tdp_a")
    port map
    (
       clock_a     => clk1x,

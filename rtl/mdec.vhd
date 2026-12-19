@@ -741,7 +741,7 @@ begin
    IDCTi_data_a    <= FifoRL_Dout(11 downto 0);
    
    iIDCTiTable: entity work.dpram
-   generic map ( addr_width => 6, data_width => 12)
+   generic map ( addr_width => 6, data_width => 12, mode => "tdp_a")
    port map
    (
       clock_a     => clk2x,
