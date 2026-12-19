@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all; 
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity dma is
    port 
@@ -992,7 +992,7 @@ begin
    
    fifoIn_Rd <= '1' when (fifoIn_Empty = '0' and toDevice = '1' and dmaState = working and (activeChannel /= 4 or fifoIn_Valid = '0')) else '0';
 
-   iDMAfifoIn: entity mem.Syncfifo
+   iDMAfifoIn: entity work.Syncfifo
    generic map
    (
       SIZE             => 64,
@@ -1012,7 +1012,7 @@ begin
       Empty    => fifoIn_Empty   
    );
    
-   DMAfifoOut: entity mem.SyncFifoFallThrough
+   DMAfifoOut: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE              => 64,

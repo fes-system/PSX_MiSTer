@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all;   
 use ieee.math_real.all;  
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity datacache is
    generic

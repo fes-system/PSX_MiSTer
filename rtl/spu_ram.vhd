@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all; 
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 LIBRARY altera_mf;
 USE altera_mf.altera_mf_components.all; 
@@ -145,7 +145,7 @@ begin
 
    captureram_we <= '1' when (ram_request = '1' and ram_rnw = '0' and ram_isCapture = '1') else '0';
 
-   iram_capture: entity mem.dpram
+   iram_capture: entity work.dpram
    generic map (addr_width => 11, data_width => 16)
    port map
    (
@@ -167,7 +167,7 @@ begin
 
    reverbram_we <= '1' when (ram_request = '1' and ram_rnw = '0' and ram_ReverbSpace = '1') else '0';
 
-   iram_reverb: entity mem.dpram
+   iram_reverb: entity work.dpram
    generic map (addr_width => 15, data_width => 16)
    port map
    (
@@ -439,7 +439,7 @@ begin
    end process;
    
    -- sample writing fifo
-   iSyncFifo_OUT: entity mem.SyncFifoFallThrough
+   iSyncFifo_OUT: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 32,

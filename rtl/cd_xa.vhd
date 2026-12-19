@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity cd_xa is
    port 
@@ -348,7 +348,7 @@ begin
       end if;
    end process;
    
-   ififoADPCM_L: entity mem.SyncFifo
+   ififoADPCM_L: entity work.SyncFifo
    generic map
    (
       SIZE             => 4096,
@@ -370,7 +370,7 @@ begin
       Empty    => open 
    );
    
-   ififoADPCM_R: entity mem.SyncFifo
+   ififoADPCM_R: entity work.SyncFifo
    generic map
    (
       SIZE             => 4096,
@@ -535,7 +535,7 @@ begin
       end if;
    end process;
    
-   ififoOut: entity mem.SyncFifoFallThrough
+   ififoOut: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 1024,

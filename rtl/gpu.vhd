@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 use work.pGPU.all;
 
 entity gpu is
@@ -812,7 +812,7 @@ begin
    video_fbmode <= frameFastmode;
    video_fb24   <= frameFastmode and GPUSTAT_ColorDepth24;
    
-   iSyncFifo_IN: entity mem.SyncFifo
+   iSyncFifo_IN: entity work.SyncFifo
    generic map
    (
       --SIZE             => 32, -- 16 is correct, but only allows 15 entries -> use nearfull or allow this big for broken homebrew -> some games seem to exceed it also with DMA, how is that possible?
@@ -1540,7 +1540,7 @@ begin
    pixelWrite  <= cpu2vram_pixelWrite or vram2vram_pixelWrite or pipeline_pixelWrite;
    
    -- pixel writing fifo
-   iSyncFifo_OUT: entity mem.SyncFifoFallThrough
+   iSyncFifo_OUT: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 256,
@@ -1560,7 +1560,7 @@ begin
       Empty    => fifoOut_Empty   
    );
    
-   iSyncFifo_OUT2: entity mem.SyncFifoFallThrough
+   iSyncFifo_OUT2: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 256,
@@ -1897,7 +1897,7 @@ begin
       end if;
    end process;
    
-   ilineram: entity mem.dpram_dif
+   ilineram: entity work.dpram_dif
    generic map 
    ( 
       addr_width_a  => 8,
@@ -1919,7 +1919,7 @@ begin
       q_b         => vramLineData
    );
    
-   ilineram2: entity mem.dpram_dif
+   ilineram2: entity work.dpram_dif
    generic map 
    ( 
       addr_width_a  => 8,

@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity cd_top is
    port 
@@ -503,7 +503,7 @@ begin
 
    fullyIdle <= '1' when (cmd_busy = '0' and working = '0' and driveBusy = '0' and sectorFetchState = SFETCH_IDLE and sectorProcessState = SPROC_IDLE and copyState = COPY_IDLE) else '0';
 
-   ififoData: entity mem.SyncFifoFallThrough
+   ififoData: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 4096,
@@ -798,7 +798,7 @@ begin
       end if;
    end process;
    
-   ififoParam: entity mem.SyncFifoFallThrough
+   ififoParam: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 32,
@@ -1696,7 +1696,7 @@ begin
       end if;
    end process;
    
-   ififoResponse: entity mem.SyncFifoFallThrough
+   ififoResponse: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 32,
@@ -2393,7 +2393,7 @@ begin
       end if;
    end process;
    
-   iramSectorBuffer: entity mem.dpram
+   iramSectorBuffer: entity work.dpram
    generic map 
    ( 
       addr_width => 10, 
@@ -2418,7 +2418,7 @@ begin
    sectorBuffers_addrB <= std_logic_vector(to_unsigned(to_integer(SS_Adr - 2048), 13)) when (SS_rden = '1' and SS_Adr >= 2048 and SS_Adr < 2048 + (1024 * 8)) else 
                           std_logic_vector(copySectorPointer & to_unsigned(copyReadAddr, 10));
    
-   iramSectorBuffers: entity mem.dpram
+   iramSectorBuffers: entity work.dpram
    generic map 
    ( 
       addr_width => 13, 
@@ -3201,7 +3201,7 @@ begin
    secondsBCD <= trackInfo_DataOutA(45 downto 38);
    minutesBCD <= trackInfo_DataOutA(53 downto 46);   
    
-   iramTrackInfos: entity mem.dpram
+   iramTrackInfos: entity work.dpram
    generic map 
    ( 
       addr_width => 7, 

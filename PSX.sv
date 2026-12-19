@@ -25,6 +25,13 @@ module emu
 	`include "sys/emu_ports.vh"
 );
 
+// FES: Quartus Pro assigns only variables procedurally; the shell's emu ports
+// are nets, so the two outputs written in always blocks are driven from these.
+logic       vga_disable;
+logic [6:0] user_out;
+assign VGA_DISABLE = vga_disable;
+assign USER_OUT = user_out;
+
 // FES: Quartus Pro keeps the implicit net of a name used before its declaration
 // and drops the later declaration's connection (Warning 16746), so every name
 // the module uses before upstream declares it is declared here first.
@@ -108,11 +115,11 @@ wire gg_active;
 wire clk9Snac;
 wire selectedPort1Snac;
 wire selectedPort2Snac;
-wire receiveValidSnac;
+logic receiveValidSnac; // FES: assigned procedurally
 wire beginTransferSnac;
-wire actionNextSnac;
-wire ack;
-wire irq10Snac;
+logic actionNextSnac; // FES: assigned procedurally
+logic ack; // FES: assigned procedurally
+logic irq10Snac; // FES: assigned procedurally
 wire [7:0] transmitValueSnac;
 logic [7:0] receiveBufferSnac; // FES: Quartus Pro assigns only variables procedurally
 
@@ -1515,7 +1522,7 @@ always_ff @(posedge CLK_VIDEO) if (CE_PIXEL) begin
 	video_aspect.blue <= (vbl || hbl) ? 8'd0 : b;
 	{aspect_x, aspect_y} <= video_isPal ? aspect_ratio_lut_pal[v_total] : aspect_ratio_lut_ntsc[v_total];
 
-	VGA_DISABLE <= fast_forward;
+	vga_disable <= fast_forward;
 
 	h_pos <= h_pos + 1'd1;
 	if (~old_vb && vbl)
@@ -1592,30 +1599,30 @@ always_ff @(posedge clk_1x) begin
 end
 
 wire clk8Snac;
-wire oldClk8;
-wire oldClk9;
-wire oldselectedPort1;
-wire oldselectedPort2;
-wire actionNextPadSnac;
+logic oldClk8; // FES: assigned procedurally
+logic oldClk9; // FES: assigned procedurally
+logic oldselectedPort1; // FES: assigned procedurally
+logic oldselectedPort2; // FES: assigned procedurally
+logic actionNextPadSnac; // FES: assigned procedurally
 reg [7:0]Send;
 reg [7:0]Receive;
-wire Cmd;
-wire Dat;
-wire oldAck;
+logic Cmd; // FES: assigned procedurally
+logic Dat; // FES: assigned procedurally
+logic oldAck; // FES: assigned procedurally
 //wire ackSnac;
-wire [15:0]ackTimer;
-wire ackNone;
-wire oneTime;
-wire [3:0]bitCnt;
-wire [8:0]byteCnt;
-wire [8:0]bytesLeft;
-wire [7:0]pad1ID;
-wire [7:0]pad2ID;
-wire [7:0]targetID;
-wire csync;
-wire MCtransfer;
-wire PStransfer;
-wire [7:0]PSdatalength;
+logic [15:0]ackTimer; // FES: assigned procedurally
+logic ackNone; // FES: assigned procedurally
+logic oneTime; // FES: assigned procedurally
+logic [3:0]bitCnt; // FES: assigned procedurally
+logic [8:0]byteCnt; // FES: assigned procedurally
+logic [8:0]bytesLeft; // FES: assigned procedurally
+logic [7:0]pad1ID; // FES: assigned procedurally
+logic [7:0]pad2ID; // FES: assigned procedurally
+logic [7:0]targetID; // FES: assigned procedurally
+logic csync; // FES: assigned procedurally
+logic MCtransfer; // FES: assigned procedurally
+logic PStransfer; // FES: assigned procedurally
+logic [7:0]PSdatalength; // FES: assigned procedurally
 
 reg USER_IN3_1;
 reg USER_IN4_1;
@@ -1647,27 +1654,27 @@ begin
    ackglitch  <= ~USER_IN3_1 && ~USER_IN3_2 && ~USER_IN3_3 && ~USER_IN3_4 ? 1'b0 : 1'b1;
 
 	if (snacPort1 || snacPort2) begin
-		USER_OUT[0] <= ~selectedPort2Snac;
-		USER_OUT[1] <= ~selectedPort1Snac;
-		USER_OUT[2] <= Cmd;
-		USER_OUT[3] <= 1'b1; //ACK
-		USER_OUT[4] <= 1'b1; //DAT
-		USER_OUT[5] <= oldClk8;
+		user_out[0] <= ~selectedPort2Snac;
+		user_out[1] <= ~selectedPort1Snac;
+		user_out[2] <= Cmd;
+		user_out[3] <= 1'b1; //ACK
+		user_out[4] <= 1'b1; //DAT
+		user_out[5] <= oldClk8;
 		ack         <= ~ackglitch ? USER_IN3_2 : 1'b1;
 		Dat         <= USER_IN4_2;
 
 		if ((pad1ID == 8'h63 || pad2ID == 8'h63) && (pad1ID != 8'h31 || pad2ID != 8'h31)) begin //quirk for guncon, irq is N/C in guncon. so using irq line and outputting csync on snac for g-con. only if justifier isn't connected
-			USER_OUT[6] <= ~csync;
+			user_out[6] <= ~csync;
 			irq10Snac   <= 1'b0;
 			csync       <= VGA_HS ^ VGA_VS;//real csync shifts HSync during VSync, should be close enough to work	with guncon
 		end
 		else begin
-			USER_OUT[6] <= 1'b1;
+			user_out[6] <= 1'b1;
 			irq10Snac   <= ~USER_IN6_2;
 		end
 	end
 	else begin
-		USER_OUT  <= '1;
+		user_out  <= '1;
 		irq10Snac <= 1'b0;
 		ack       <= 1'b1;
 		Dat       <= 1'b1;

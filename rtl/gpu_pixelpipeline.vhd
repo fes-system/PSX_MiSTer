@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all; 
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity gpu_pixelpipeline is
    port 
@@ -335,7 +335,7 @@ begin
    gfiltermemmult : for i in 0 to 3 generate
    begin
    
-      itagram : entity mem.RamMLAB
+      itagram : entity work.RamMLAB
       GENERIC MAP 
       (
          width                               => 10,
