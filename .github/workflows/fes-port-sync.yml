@@ -1,4 +1,4 @@
-# Weekly upstream sync: fast-forward the master mirror, then open a
+# Weekly upstream sync: fast-forward the main mirror, then open a
 # merge PR into fes (fes-system/fes ADR 0011 D5).
 name: FES upstream sync
 on:
