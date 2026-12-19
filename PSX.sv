@@ -25,8 +25,99 @@ module emu
 	`include "sys/emu_ports.vh"
 );
 
+// FES: Quartus Pro keeps the implicit net of a name used before its declaration
+// and drops the later declaration's connection (Warning 16746), so every name
+// the module uses before upstream declares it is declared here first.
+wire [63:0] reconfig_to_pll;
+wire [63:0] reconfig_from_pll;
+reg fast_forward;
+wire [1:0] buttons;
+wire [127:0] status;
+wire [19:0] joy;
+wire filter_on;
+wire bk_pending;
+wire DIRECT_VIDEO;
+wire [35:0] EXT_BUS;
+reg bios_download, exe_download, cdinfo_download, code_download;
+wire saving_memcard;
+reg isPal;
+reg biosMod = 0;
+wire [1:0] ss_slot;
+wire statusUpdate;
+wire PadPortDS1;
+wire PadPortGunCon1;
+wire PadPortNeGcon1;
+wire PadPortJustif1;
+wire snacPort1;
+wire PadPortDS2;
+wire PadPortGunCon2;
+wire PadPortNeGcon2;
+wire PadPortJustif2;
+wire snacPort2;
+wire multitap;
+reg [7:0] psx_info;
+reg psx_info_req;
+reg cdDownloadReset = 0;
+reg paused = 0;
+reg TURBO_MEM;
+wire sdr_refresh;
+wire [31:0] sdr_sdram_din;
+wire [31:0] sdr_sdram_dout32;
+wire [24:0] sdram_addr;
+wire  [1:0] sdram_cntDMA;
+wire  [3:0] sdram_be;
+wire sdram_req;
+wire sdram_ack;
+wire sdram_rnw;
+wire sdram_dma;
+wire sdram_cache;
+wire [ 3:0] cache_wr;
+wire [31:0] cache_data;
+wire [ 7:0] cache_addr;
+wire dma_wr;
+wire dma_reqprocessed;
+wire [31:0] dma_data;
+wire [22:0] sdram_dmafifo_adr;
+wire [31:0] sdram_dmafifo_data;
+wire sdram_dmafifo_empty;
+wire sdram_dmafifo_read;
+wire [20:0] cheats_addr;
+wire cheats_rnw;
+wire [3:0] cheats_be;
+wire [31:0] cheats_dout;
+wire cheats_ena;
+wire [31:0] cheats_din;
+wire sdramCh3_done;
+wire [31:0] spuram_dataWrite;
+wire [18:0] spuram_Adr;
+wire [3:0] spuram_be;
+wire spuram_rnw;
+wire spuram_ena;
+wire [31:0] spuram_dataRead;
+wire spuram_done;
+wire SDRAM2_EN;
+wire hs, vs, hbl, vbl, video_interlace, video_isPal, video_fbmode, video_fb24;
+wire [2:0] video_hResMode;
+wire ce_pix;
+wire [7:0] r, g, b;
+wire hack_480p;
+reg [127:0] gg_code;
+reg gg_valid;
+reg gg_reset;
+wire gg_active;
+wire clk9Snac;
+wire selectedPort1Snac;
+wire selectedPort2Snac;
+wire receiveValidSnac;
+wire beginTransferSnac;
+wire actionNextSnac;
+wire ack;
+wire irq10Snac;
+wire [7:0] transmitValueSnac;
+logic [7:0] receiveBufferSnac; // FES: Quartus Pro assigns only variables procedurally
+
 assign HDMI_FREEZE = 1'b0;
-assign HDMI_BOB_DEINT = status[41];
+assign HDMI_BOB_DEINT = 1'b0; // FES: FES deinterlaces the picture itself
 
 assign ADC_BUS  = 'Z;
 assign {UART_RTS, UART_TXD, UART_DTR} = 0;
@@ -84,8 +175,6 @@ pll2 pll2
 	.reconfig_from_pll(reconfig_from_pll)
 );
 
-wire [63:0] reconfig_to_pll;
-wire [63:0] reconfig_from_pll;
 wire        cfg_waitrequest;
 reg         cfg_write;
 reg   [5:0] cfg_address;
@@ -106,7 +195,9 @@ pll_cfg pll_cfg
 );
 
 
-wire FFrequest = joy[17] && ~FB_LL && ~DIRECT_VIDEO;
+// FES: no fast forward. It retunes the video clock to 85 MHz, past the setting
+// the shell times (53.693175 MHz), so the Fastforward button does nothing.
+wire FFrequest = 1'b0;
 wire syncVideoOut = 0; //status[57] && ~FB_LL && ~DIRECT_VIDEO;
 wire syncVideoClock = 0; //status[56] && ~FB_LL && ~DIRECT_VIDEO;
 
@@ -155,7 +246,6 @@ always @(posedge CLK_50M) begin : cfg_block
 	end
 end
 
-reg fast_forward;
 reg ff_latch;
 
 always @(posedge clk_1x) begin : ffwd
@@ -234,14 +324,13 @@ parameter CONF_STR = {
 	"P1,Video & Audio;",
 	"P1-;",
 	"P1O[33:32],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
-	"P1O[35:34],Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+	// FES: no Scale, Black Transitions or Deinterlacing options; FES scales,
+	// places and deinterlaces the picture itself.
 	"P1-;",
 	"DEP1O[62],Fixed HBlank,On,Off;",
 	"DEP1O[55],Fixed VBlank,Off,On;",
 	"d5P1O[4:3],Vertical Crop,Off,On(224/270),On(216/256);",
 	"P1O[67],Horizontal Crop,Off,On;",
-	"P1O[61],Black Transitions,On,Off;",
-	"P1O[41],Deinterlacing,Weave,Bob;",
 	"P1O[60],Sync 480i for HDMI,Off,On;",
 	"P1O[24],Rotate,Off,On;",
 	"P1-;",
@@ -249,7 +338,7 @@ parameter CONF_STR = {
 	"DEP1O[84],Render 24 Bit,Off,On;",
 	"P1O[73],Dither 24 Bit for VGA,Off,On;",
 	"P1-;",
-	"P1O[89],480i to 480p Hack,Off,On;",
+	// FES: no 480i to 480p Hack: it shows the picture through the MiSTer framebuffer.
 	"P1O[54:53],Widescreen Hack,Off,3:2,5:3,16:9;",
 	"P1O[82:81],Texture Filter,Off,All Polygon,Dithered,Dith+Shaded;",
 	"hDP1O[87:86],Filter Strength,25%,50%,75%,100%;",
@@ -327,8 +416,6 @@ parameter CONF_STR = {
 };
 
 reg dbg_enabled = 0;
-wire  [1:0] buttons;
-wire [127:0] status;
 wire [15:0] status_menumask = {(PadPortNeGcon1 | PadPortNeGcon2), hack_480p, filter_on, saving_memcard, (bk_pending | saving_memcard), bk_pending, status[59], multitap, biosMod, ~TURBO_MEM, (status[55] && ~hack_480p), (PadPortDS1 | PadPortDS2), dbg_enabled, (PadPortGunCon1 | PadPortGunCon2 | PadPortJustif1 | PadPortJustif2), SDRAM2_EN, (snacPort1 | snacPort2)};
 wire        forced_scandoubler;
 reg  [31:0] sd_lba0 = 0;
@@ -353,7 +440,6 @@ wire        ioctl_wr;
 wire  [7:0] ioctl_index;
 reg         ioctl_wait = 0;
 
-wire [19:0] joy;
 wire [19:0] joy_unmod;
 wire [19:0] joy2;
 wire [19:0] joy3;
@@ -383,14 +469,12 @@ wire [15:0] joystick3_rumble;
 wire [15:0] joystick4_rumble;
 wire [32:0] RTC_time;
 
-wire filter_on = (status[82:81] == 2'b00) ? 1'b0 : 1'b1;
+assign filter_on = (status[82:81] == 2'b00) ? 1'b0 : 1'b1;
 
-assign HDMI_BLACKOUT = ~status[61];
+assign HDMI_BLACKOUT = 1'b0; // FES: no MiSTer scaler to black out
 
 wire [127:0] status_in = {status[127:39],ss_slot,status[36:19], 2'b00, status[16:0]};
 
-wire bk_pending;
-wire DIRECT_VIDEO;
 
 hps_io #(.CONF_STR(CONF_STR), .WIDE(1), .VDNUM(4), .BLKSZ(3)) hps_io
 (
@@ -464,7 +548,6 @@ assign sd_wr[0] = 0;
 
 assign sd_wr[1] = 0;
 
-wire [35:0] EXT_BUS;
 wire        heartbeat;
 
 hps_ext hps_ext
@@ -477,7 +560,6 @@ hps_ext hps_ext
 
 //////////////////////////  ROM DETECT  /////////////////////////////////
 
-reg bios_download, exe_download, cdinfo_download, code_download;
 always @(posedge clk_1x) begin
 	bios_download    <= ioctl_download & (ioctl_index[5:0] == 0);
 	exe_download     <= ioctl_download & (ioctl_index == 1);
@@ -512,7 +594,6 @@ reg memcard1_load = 0;
 reg memcard2_load = 0;
 reg memcard_save = 0;
 
-wire saving_memcard;
 
 reg memcard1_inserted = 0;
 reg memcard2_inserted = 0;
@@ -531,8 +612,6 @@ reg cdbios = 0;
 reg  [1:0] region;
 reg  [1:0] biosregion;
 wire [1:0] region_out;
-reg        isPal;
-reg biosMod = 0;
 
 reg [31:0] exe_initial_pc;
 reg [31:0] exe_initial_gp;
@@ -656,11 +735,9 @@ end
 
 ///////////////////////////  SAVESTATE  /////////////////////////////////
 
-wire [1:0] ss_slot;
 wire [7:0] ss_info;
 wire [3:0] validSStates;
 wire ss_save, ss_load, ss_info_req;
-wire statusUpdate;
 
 savestate_ui savestate_ui
 (
@@ -703,29 +780,29 @@ defparam savestate_ui.INFO_TIMEOUT_BITS = 25;
 // 1011 -> Analog Joystick
 // 1100..1111 -> reserved
 
-wire PadPortDS1      = (status[48:45] == 4'b0000);
+assign PadPortDS1 = (status[48:45] == 4'b0000);
 wire PadPortEnable1  = (status[48:45] != 4'b0001);
 wire PadPortDigital1 = (status[48:45] == 4'b0010) || (status[52:49] == 4'b1100);
 wire PadPortAnalog1  = (status[48:45] == 4'b0011) || (status[48:45] == 4'b0111);
-wire PadPortGunCon1  = (status[48:45] == 4'b0100);
-wire PadPortNeGcon1  = (status[48:45] == 4'b0101) || (status[48:45] == 4'b0110);
+assign PadPortGunCon1 = (status[48:45] == 4'b0100);
+assign PadPortNeGcon1 = (status[48:45] == 4'b0101) || (status[48:45] == 4'b0110);
 wire PadPortWheel1   = (status[48:45] == 4'b0110) || (status[48:45] == 4'b0111);
 wire PadPortMouse1   = (status[48:45] == 4'b1000);
-wire PadPortJustif1  = (status[48:45] == 4'b1001);
-wire snacPort1       = (status[48:45] == 4'b1010) && ~multitap;
+assign PadPortJustif1 = (status[48:45] == 4'b1001);
+assign snacPort1 = (status[48:45] == 4'b1010) && ~multitap;
 wire PadPortStick1   = (status[48:45] == 4'b1011);
 wire PadPortPopn1    = (status[48:45] == 4'b1100);
 
-wire PadPortDS2      = (status[52:49] == 4'b0000);
+assign PadPortDS2 = (status[52:49] == 4'b0000);
 wire PadPortEnable2  = (status[52:49] != 4'b0001) && ~multitap;
 wire PadPortDigital2 = (status[52:49] == 4'b0010) || (status[52:49] == 4'b1100);
 wire PadPortAnalog2  = (status[52:49] == 4'b0011) || (status[52:49] == 4'b0111);
-wire PadPortGunCon2  = (status[52:49] == 4'b0100);
-wire PadPortNeGcon2  = (status[52:49] == 4'b0101) || (status[52:49] == 4'b0110);
+assign PadPortGunCon2 = (status[52:49] == 4'b0100);
+assign PadPortNeGcon2 = (status[52:49] == 4'b0101) || (status[52:49] == 4'b0110);
 wire PadPortWheel2   = (status[52:49] == 4'b0110) || (status[52:49] == 4'b0111);
 wire PadPortMouse2   = (status[52:49] == 4'b1000);
-wire PadPortJustif2  = (status[52:49] == 4'b1001);
-wire snacPort2       = (status[52:49] == 4'b1010) && ~multitap;
+assign PadPortJustif2 = (status[52:49] == 4'b1001);
+assign snacPort2 = (status[52:49] == 4'b1010) && ~multitap;
 wire PadPortStick2   = (status[52:49] == 4'b1011);
 wire PadPortPopn2    = (status[52:49] == 4'b1100);
 
@@ -750,18 +827,15 @@ end
 // 00 -> multitap off
 // 01 -> port1, 4 x digital
 // 10 -> port1, 4 x analog
-wire multitap        = (status[57:56] != 2'b00);
+assign multitap = (status[57:56] != 2'b00);
 wire multitapDigital = (status[57:56] == 2'b01);
 wire multitapAnalog  = (status[57:56] == 2'b10);
 
 wire [1:0] padMode;
 reg  [1:0] padMode_1;
 
-reg [7:0] psx_info;
-reg psx_info_req;
 
 wire resetFromCD;
-reg  cdDownloadReset = 0;
 
 reg [3:0] ToggleDS = 0;
 reg [3:0] joy19_1 = 0;
@@ -820,7 +894,6 @@ always @(posedge clk_1x) begin
 end
 
 ////////////////////////////  PAUSE and RESET  ///////////////////////////
-reg paused = 0;
 reg [9:0] unpause = 0;
 reg status1_1;
 wire isPaused;
@@ -834,7 +907,6 @@ reg reset = 0;
 reg buttonpause_1 = 0;
 reg button_paused = 0;
 
-reg TURBO_MEM;
 reg TURBO_COMP;
 reg TURBO_CACHE;
 reg TURBO_CACHE50;
@@ -927,7 +999,7 @@ psx
    .LIMITREADSPEED(status[78]),
    .IGNORECDDMATIMING(status[88]),
    .ditherOff(status[22]),
-   .interlaced480pHack(status[89]),
+   .interlaced480pHack(hack_480p), // FES: no MiSTer framebuffer
    .showGunCrosshairs(status[9]),
    .enableNeGconRumble(status[91]),
    .fpscountOn(status[28]),
@@ -1178,44 +1250,16 @@ psx
 
 localparam ROM_START = (65536+131072)*4;
 
-wire         sdr_refresh;
-wire  [31:0] sdr_sdram_din;
-wire  [31:0] sdr_sdram_dout32;
 wire  [15:0] sdr_bram_din;
 wire         sdr_sdram_ack;
 wire         sdr_bram_ack;
-wire  [24:0] sdram_addr;
-wire   [1:0] sdram_cntDMA;
-wire   [3:0] sdram_be;
-wire         sdram_req;
-wire         sdram_ack;
 wire         sdram_readack;
 wire         sdram_readack2;
 wire         sdram_writeack;
 wire         sdram_writeack2;
-wire         sdram_rnw;
-wire         sdram_dma;
-wire         sdram_cache;
-wire [ 3:0]  cache_wr;
-wire [31:0]  cache_data;
-wire [ 7:0]  cache_addr;
-wire         dma_wr;
-wire         dma_reqprocessed;
-wire [31:0]  dma_data;
-
-wire  [22:0] sdram_dmafifo_adr;
-wire  [31:0] sdram_dmafifo_data;
-wire         sdram_dmafifo_empty;
-wire         sdram_dmafifo_read;
 
 
-wire [20:0] cheats_addr;
-wire cheats_rnw;
-wire [3:0] cheats_be;
-wire [31:0] cheats_dout;
-wire cheats_ena;
-wire [31:0] cheats_din;
-wire sdramCh3_done;
+
 
 assign sdram_ack = sdram_readack | sdram_writeack;
 
@@ -1279,13 +1323,6 @@ sdram sdram
 	.dmafifo_read (sdram_dmafifo_read)
 );
 
-wire [31:0] spuram_dataWrite;
-wire [18:0] spuram_Adr;
-wire  [3:0] spuram_be;
-wire        spuram_rnw;
-wire        spuram_ena;
-wire [31:0] spuram_dataRead;
-wire        spuram_done;
 
 assign spuram_done     = sdram_readack2 | sdram_writeack2;
 
@@ -1347,7 +1384,7 @@ sdram sdram2
 
 `else
 
-wire SDRAM2_EN = 0;
+assign SDRAM2_EN = 0;
 
 assign spuram_dataRead = '0;
 assign sdram_readack2 = '0;
@@ -1362,14 +1399,10 @@ assign DDRAM_CLK = clk_2x;
 
 assign CLK_VIDEO = clk_vid;
 
-wire hs, vs, hbl, vbl, video_interlace, video_isPal, video_fbmode, video_fb24;
 
-wire [2:0] video_hResMode;
 
-wire ce_pix;
-wire [7:0] r,g,b;
 
-wire hack_480p = status[89];
+assign hack_480p = 1'b0; // FES: no MiSTer framebuffer
 
 typedef struct {
 	logic [7:0] red;
@@ -1383,32 +1416,29 @@ typedef struct {
 } vid_info;
 
 vid_info video_aspect;
-vid_info video_gamma;
 
 assign CE_PIXEL = ce_pix;
-assign VGA_R    = video_gamma.red;
-assign VGA_G    = video_gamma.green;
-assign VGA_B    = video_gamma.blue;
-assign VGA_VS   = video_gamma.vs;
-assign VGA_HS   = video_gamma.hs;
-assign VGA_DE   = ~(video_gamma.vb | video_gamma.hb);
+// FES: FES scales and places the picture itself, so the core gives its native
+// picture and its aspect ratio straight to the shell, with no video_freak
+// (crop and scale) or gamma_corr. Full screen is a zero ratio, as upstream's.
+assign VGA_R    = video_aspect.red;
+assign VGA_G    = video_aspect.green;
+assign VGA_B    = video_aspect.blue;
+assign VGA_VS   = video_aspect.vs;
+assign VGA_HS   = video_aspect.hs;
+assign VGA_DE   = ~(video_aspect.vb | video_aspect.hb);
 assign VGA_F1   =  status[14] ? 1'b0 : video_aspect.interlace;
 assign VGA_SL = 0;
 logic [11:0] aspect_x, aspect_y;
 
 wire [1:0] ar = status[33:32];
-video_freak video_freak
-(
-	.*,
-	.VGA_DE_IN(VGA_DE),
-	.VGA_DE(),
-
-	.ARX((!ar) ? ((status[54:53] == 1) ? 3 : (status[54:53] == 2) ? 5 : (status[54:53] == 3) ? 16 : status[11] ? 12'd2 : aspect_x) : (ar - 1'd1)),
-	.ARY((!ar) ? ((status[54:53] == 1) ? 2 : (status[54:53] == 2) ? 3 : (status[54:53] == 3) ?  9 : status[11] ? 12'd1 : aspect_y) : 12'd0),
-	.CROP_SIZE(0),
-	.CROP_OFF(0),
-	.SCALE(status[35:34])
-);
+reg [11:0] arx, ary;
+always @(posedge CLK_VIDEO) begin
+	arx <= (!ar) ? ((status[54:53] == 1) ? 12'd3 : (status[54:53] == 2) ? 12'd5 : (status[54:53] == 3) ? 12'd16 : status[11] ? 12'd2 : aspect_x) : {10'd0, ar - 1'd1};
+	ary <= (!ar) ? ((status[54:53] == 1) ? 12'd2 : (status[54:53] == 2) ? 12'd3 : (status[54:53] == 3) ? 12'd9 : status[11] ? 12'd1 : aspect_y) : 12'd0;
+end
+assign VIDEO_ARX = {1'b0, arx};
+assign VIDEO_ARY = {1'b0, ary};
 
 // Res  Div Padding
 // 256  10  +25
@@ -1524,29 +1554,6 @@ always_ff @(posedge CLK_VIDEO) if (CE_PIXEL) begin
 
 end
 
-assign gamma_bus[21] = 1;
-gamma_corr gamma(
-	.clk_sys(gamma_bus[20]),
-	.clk_vid(CLK_VIDEO),
-	.ce_pix(CE_PIXEL),
-
-	.gamma_en(gamma_bus[19]),
-	.gamma_wr(gamma_bus[18]),
-	.gamma_wr_addr(gamma_bus[17:8]),
-	.gamma_value(gamma_bus[7:0]),
-
-	.HSync(video_aspect.hs),
-	.VSync(video_aspect.vs),
-	.HBlank(video_aspect.hb),
-	.VBlank(video_aspect.vb),
-	.RGB_in({video_aspect.red,video_aspect.green,video_aspect.blue}),
-
-	.HSync_out(video_gamma.hs),
-	.VSync_out(video_gamma.vs),
-	.HBlank_out(video_gamma.hb),
-	.VBlank_out(video_gamma.vb),
-	.RGB_out({video_gamma.red,video_gamma.green,video_gamma.blue})
-);
 
 
 
@@ -1557,11 +1564,7 @@ gamma_corr gamma(
 //  127:96          95:64         63:32         31:0
 // Integer values are in BIG endian byte order, so it up to the loader
 // or generator of the code to re-arrange them correctly.
-reg [127:0] gg_code;
-reg gg_valid;
-reg gg_reset;
 reg code_download_1;
-wire gg_active;
 always_ff @(posedge clk_1x) begin
 
    gg_reset <= 0;
@@ -1589,24 +1592,15 @@ always_ff @(posedge clk_1x) begin
 end
 
 wire clk8Snac;
-wire clk9Snac;
 wire oldClk8;
 wire oldClk9;
-wire selectedPort1Snac;
-wire selectedPort2Snac;
 wire oldselectedPort1;
 wire oldselectedPort2;
-wire [7:0]transmitValueSnac;
-wire [7:0]receiveBufferSnac;
-wire receiveValidSnac;
-wire beginTransferSnac;
-wire actionNextSnac;
 wire actionNextPadSnac;
 reg [7:0]Send;
 reg [7:0]Receive;
 wire Cmd;
 wire Dat;
-wire ack;
 wire oldAck;
 //wire ackSnac;
 wire [15:0]ackTimer;
@@ -1618,7 +1612,6 @@ wire [8:0]bytesLeft;
 wire [7:0]pad1ID;
 wire [7:0]pad2ID;
 wire [7:0]targetID;
-wire irq10Snac;
 wire csync;
 wire MCtransfer;
 wire PStransfer;
