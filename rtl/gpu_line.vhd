@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all; 
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 use work.pGPU.all;
 
 entity gpu_line is
@@ -295,7 +295,7 @@ begin
    -- fifowidth          1                 1            24                          12                           12              24                          12                            12
    fifoLine_Din <= rec_shading & rec_transparency & rec_color2 & std_logic_vector(rec_pos2y) & std_logic_vector(rec_pos2x) & rec_color1 & std_logic_vector(rec_pos1y) & std_logic_vector(rec_pos1x);
    
-   iFifoLines: entity mem.SyncFifo
+   iFifoLines: entity work.SyncFifo
    generic map
    (
       SIZE             => 64,

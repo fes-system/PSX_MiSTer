@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity spu is
    port 
@@ -516,7 +516,7 @@ architecture arch of spu is
   
 begin 
 
-   ififoIn: entity mem.SyncFifoFallThrough
+   ififoIn: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 128,
@@ -538,7 +538,7 @@ begin
       Empty    => FifoIn_Empty   
    );
    
-   ififoOut: entity mem.SyncFifoFallThrough
+   ififoOut: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 64,
@@ -595,7 +595,7 @@ begin
  
    gVOICEREGS : for i in 0 to 1 generate
    begin
-      itagramVOICEREGS : entity mem.RamMLAB
+      itagramVOICEREGS : entity work.RamMLAB
       GENERIC MAP 
       (
          width         => 16,
@@ -629,7 +629,7 @@ begin
  
    gVOICEVOLUMES : for i in 0 to 1 generate
    begin
-      itagramVOICEVOLUMES : entity mem.RamMLAB
+      itagramVOICEVOLUMES : entity work.RamMLAB
       GENERIC MAP 
       (
          width         => 16,
@@ -656,7 +656,7 @@ begin
  
    gVOICERECORDS : for i in 0 to 1 generate
    begin
-      itagramVOICECORDS : entity mem.RamMLAB
+      itagramVOICECORDS : entity work.RamMLAB
       GENERIC MAP 
       (
          width         => 103,
@@ -680,7 +680,7 @@ begin
 -- adpcmSamples
    gram_adpcmSamples: for i in 0 to 3 generate
    begin
-      iram_adpcmSamples: entity mem.dpram
+      iram_adpcmSamples: entity work.dpram
       generic map (addr_width => 8, data_width => 16)
       port map
       (
@@ -699,7 +699,7 @@ begin
    
 -- envelopecounters  
  
-   iEnvCounterRam : entity mem.RamMLAB
+   iEnvCounterRam : entity work.RamMLAB
    GENERIC MAP 
    (
       width         => 25,

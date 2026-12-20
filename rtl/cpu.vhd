@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all;    
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 use work.pexport.all;
 
@@ -528,7 +528,7 @@ begin
 --##############################################################
 --############################### register file
 --##############################################################
-   iregisterfile1 : entity mem.RamMLAB
+   iregisterfile1 : entity work.RamMLAB
 	GENERIC MAP 
    (
       width                               => 32,
@@ -560,7 +560,7 @@ begin
    regs1_address_b <= std_logic_vector(decSource1);
    regs2_address_b <= std_logic_vector(decSource2);
    
-   iregisterfile2 : entity mem.RamMLAB
+   iregisterfile2 : entity work.RamMLAB
 	GENERIC MAP 
    (
       width                               => 32,
@@ -575,7 +575,7 @@ begin
       q          => regs2_q_b
 	);
    
-   iregisterfileSS : entity mem.RamMLAB
+   iregisterfileSS : entity work.RamMLAB
 	GENERIC MAP 
    (
       width                               => 32,
@@ -594,7 +594,7 @@ begin
 --############################### stage 1
 --##############################################################
 
-   itagram : entity mem.RamMLAB
+   itagram : entity work.RamMLAB
    generic map
    (
       width      => 24,
@@ -2040,7 +2040,7 @@ begin
    gscratchpad: for i in 0 to 3 generate
    begin
       icache: entity work.dpram
-      generic map ( addr_width => 8, data_width => 8)
+      generic map ( addr_width => 8, data_width => 8, mode => "sdp_ab_qa")
       port map
       (
          clock_a     => clk1x,

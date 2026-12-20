@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all;     
 
-library MEM;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 use work.pexport.all;
 use work.pJoypad.all;
 

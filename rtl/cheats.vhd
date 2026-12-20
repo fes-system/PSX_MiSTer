@@ -5,7 +5,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all;     
 
-library MEM;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity cheats is
    port 
@@ -95,7 +95,7 @@ architecture arch of cheats is
    
 begin 
 
-   iSyncFifo : entity MEM.SyncFifo
+   iSyncFifo : entity work.SyncFifo
    generic map
    (
       SIZE             => CHEATCOUNT,

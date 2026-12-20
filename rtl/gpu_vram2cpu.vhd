@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 -- todo: how does it behave when copy with srcX + widt wrapping around?
 
@@ -97,7 +97,7 @@ begin
    Fifo_ready        <= '1' when (Fifo_Empty = '0' or state = IDLE) else '0';
    
    -- fifo has size of two full lines. Filling can start whenever at least a full line fits in.
-   ififo: entity mem.SyncFifoFallThrough
+   ififo: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE              => 1024,

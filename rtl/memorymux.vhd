@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.std_logic_1164.all;  
 use IEEE.numeric_std.all; 
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity memorymux is
    port 
@@ -447,7 +447,7 @@ begin
    
    
    -- write fifo
-   iwritefifo: entity mem.SyncFifoFallThroughMLAB
+   iwritefifo: entity work.SyncFifoFallThroughMLAB
    generic map
    (
       SIZE              => 8,

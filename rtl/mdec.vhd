@@ -3,7 +3,7 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all; 
 use STD.textio.all;
 
-library mem;
+-- FES: the shell compiles mem.qip into work, not a library named mem
 
 entity mdec is
    port 
@@ -335,7 +335,7 @@ begin
    FifoIn_Din <= dma_writedata when (dma_write = '1') else bus_dataWrite;
    FifoIn_Wr  <= ce when ((bus_write = '1' and bus_addr = x"0") or dma_write = '1') else '0';
 
-   ififoIn: entity mem.SyncFifoFallThrough
+   ififoIn: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 512,
@@ -707,7 +707,7 @@ begin
       end if;
    end process;
    
-   ififoRL: entity mem.SyncFifoFallThrough
+   ififoRL: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 512,
@@ -741,7 +741,7 @@ begin
    IDCTi_data_a    <= FifoRL_Dout(11 downto 0);
    
    iIDCTiTable: entity work.dpram
-   generic map ( addr_width => 6, data_width => 12)
+   generic map ( addr_width => 6, data_width => 12, mode => "tdp_a")
    port map
    (
       clock_a     => clk2x,
@@ -1340,7 +1340,7 @@ begin
       end if;
    end process;
    
-   ififoOut: entity mem.SyncFifoFallThrough
+   ififoOut: entity work.SyncFifoFallThrough
    generic map
    (
       SIZE             => 256,

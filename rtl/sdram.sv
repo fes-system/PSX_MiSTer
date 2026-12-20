@@ -26,7 +26,7 @@ module sdram
                       
 	input              SDRAM_EN,    // Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0 
    
-	inout  reg [15:0]  SDRAM_DQ,    // 16 bit bidirectional data bus
+	inout      [15:0]  SDRAM_DQ,    // 16 bit bidirectional data bus (FES: a net driven from dq_out; Quartus Pro drives no inout procedurally)
 	output reg [12:0]  SDRAM_A,     // 13 bit multiplexed address bus
 	output             SDRAM_DQML,  // two byte masks
 	output             SDRAM_DQMH,  // 
@@ -93,7 +93,7 @@ localparam BURST_LENGTH        = 8;
 // as bursts of 2 can be done back-to-back, this does not have any latency or bandwidth penalty compared to full 8 word burst
 localparam BURST_CODE          = 3'b001;   
 localparam ACCESS_TYPE         = 1'b0;     // 0=sequential, 1=interleaved
-localparam CAS_LATENCY         = 3'd2;     // 2 for < 100MHz, 3 for >100MHz
+localparam CAS_LATENCY         = 3'd3;     // 2 for < 100MHz, 3 for >100MHz (FES: clk is 101.6 MHz, past CAS 2's 100 MHz on the DE25's IS42/45VM16320G)
 localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allowed
 localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
 localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
@@ -112,6 +112,17 @@ wire [2:0] CMD_AUTO_REFRESH    = 3'b001;
 wire [2:0] CMD_LOAD_MODE       = 3'b000;
 
 reg [13:0] refresh_count = startup_refresh_max - sdram_startup_cycles;
+
+// FES: the registered write word and its enable, as upstream's SDRAM_DQ <= 'Z / d.
+reg [15:0] dq_out;
+reg        dq_oe = 1'b0;
+assign SDRAM_DQ = dq_oe ? dq_out : 16'hZZZZ;
+
+// FES: init is the PLL's lock, asynchronous to clk: two registers take it
+// into clk before the controller uses it (fes config/port-sdc/mister.psx.sdc
+// cuts the path into the first).
+reg [1:0] init_sync = 2'b11;
+always @(posedge clk) init_sync <= {init_sync[0], init};
 reg  [2:0] command;
 reg        chip;
 
@@ -301,7 +312,7 @@ always @(posedge clk) begin
 	if(data_ready_delay3[6]) ch3_dout[31:16]    <= dq_reg;
 	if(data_ready_delay3[2]) ch3_ready_ramclock <= 1;
 
-	SDRAM_DQ <= 16'bZ;
+	dq_oe <= 1'b0; // FES
    
    if (SDRAM_EN) begin
    
@@ -490,7 +501,7 @@ always @(posedge clk) begin
             SDRAM_A <= cas_addr;
             if(saved_wr) begin
                command  <= CMD_WRITE;
-               SDRAM_DQ <= saved_data[15:0];
+               {dq_out, dq_oe} <= {saved_data[15:0], 1'b1}; // FES
                if(!ch) begin
                   ch1_ready_ramclock  <= 1;
                   state <= STATE_IDLE_2;
@@ -512,7 +523,7 @@ always @(posedge clk) begin
             if(ch == 1) begin
                SDRAM_A[0]           <= 1;
                command              <= CMD_WRITE;
-               SDRAM_DQ             <= saved_data[31:16];
+               {dq_out, dq_oe}      <= {saved_data[31:16], 1'b1}; // FES
                SDRAM_A[12:11]       <= ~saved_be[3:2];
                if(~dmafifo_empty && (lastbank == dmafifo_adr[20:10])) begin
                   cas_addr[8:0]     <= dmafifo_adr[9:1];
@@ -529,24 +540,21 @@ always @(posedge clk) begin
                SDRAM_A[10]          <= 1;
                SDRAM_A[0]           <= 1;
                command              <= CMD_WRITE;
-               SDRAM_DQ             <= saved_data[31:16];
+               {dq_out, dq_oe}      <= {saved_data[31:16], 1'b1}; // FES
                SDRAM_A[12:11]       <= ~saved_be[3:2];
                ch3_ready_ramclock   <= 1;
             end
          end
       endcase
    
-      if (init) begin
+      if (init_sync[1]) begin // FES
          state <= STATE_STARTUP;
          refresh_count <= startup_refresh_max - sdram_startup_cycles;
       end
    end
-	else begin
-		SDRAM_A <= 'Z;
-		SDRAM_BA <= 'Z;
-		command <= 'Z;
-		chip <= 'Z;
-	end   
+	// FES: no high-impedance controller outputs while SDRAM_EN is low: the shell
+	// gives this controller the DE25's own SDRAM, which is always there, and
+	// Quartus Pro drives no internal register to Z.
 end
 
 altddio_out
@@ -568,7 +576,7 @@ sdramclk_ddr
 	.dataout(SDRAM_CLK),
 	.aclr(1'b0),
 	.aset(1'b0),
-	.oe(SDRAM_EN),
+	.oe(1'b1), // FES: the DE25's SDRAM is always there (the shell takes only this form)
 	.outclocken(1'b1),
 	.sclr(1'b0),
 	.sset(1'b0)

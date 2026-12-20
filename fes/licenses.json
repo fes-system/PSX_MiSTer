@@ -1,0 +1,416 @@
+{
+  "expression": "GPL-2.0-or-later AND GPL-3.0-or-later",
+  "files": [
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (C) 2019 Robert Peip",
+        "Copyright (C) 2019 Sorgelig"
+      ],
+      "license": "GPL-2.0-or-later",
+      "path": "PSX.sv"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/RamMLAB.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncFifo.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncFifoFallThrough.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncFifoFallThroughMLAB.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncRam.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncRamDual.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncRamDualByteEnable.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/SyncRamDualNotPow2.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/cd_top.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/cd_xa.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/cd_xa_zigzag.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/cheats.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/cpu.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/datacache.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2019 Sorgelig"
+      ],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/ddram.sv"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/divider.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/dma.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/dpram.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/exp2.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/export.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_cpu2vram.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_crosshair.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_dither.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_fillVram.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_line.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_overlay.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_pixelpipeline.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_poly.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_rect.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_videoout.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_videoout_async.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_videoout_sync.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_vram2cpu.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gpu_vram2vram.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gte.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gte_UNRDivide.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gte_mac0.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/gte_mac123.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2020 Alexey Melnikov"
+      ],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/hps_ext.v"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/irq.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/joypad.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/joypad_mem.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/joypad_pad.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/justifier_sensor.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/mdec.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/memcard.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/memctrl.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/memorymux.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/mul32u.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/mul9s.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/pGPU.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/pGTE.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/pJoypad.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/psx_mister.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/psx_top.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/savestate_ui.sv"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/savestates.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2015-2019 Sorgelig"
+      ],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/sdram.sv"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/sio.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/spu.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/spu_gauss.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/spu_ram.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/statemanager.vhd"
+    },
+    {
+      "basis": "repository: LICENSE",
+      "copyright": [],
+      "license": "GPL-2.0-or-later",
+      "path": "rtl/timer.vhd"
+    }
+  ],
+  "format": 1,
+  "problems": [],
+  "project": "PSX",
+  "root_licence_files": [
+    "LICENSE"
+  ]
+}
