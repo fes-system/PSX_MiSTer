@@ -6,6 +6,6 @@ on:
     branches: [fes]
 jobs:
   port:
-    uses: fes-system/fes/.github/workflows/port-ci.yml@port-workflows-v5
+    uses: fes-system/fes/.github/workflows/port-ci.yml@port-workflows-v7
     with:
-      fes_ref: port-workflows-v5
+      fes_ref: port-workflows-v7
