@@ -1434,8 +1434,11 @@ assign VGA_B    = video_aspect.blue;
 assign VGA_VS   = video_aspect.vs;
 assign VGA_HS   = video_aspect.hs;
 assign VGA_DE   = ~(video_aspect.vb | video_aspect.hb);
-assign VGA_F1   =  status[14] ? 1'b0 : video_aspect.interlace;
+assign VGA_F1   =  fb_sync[1] ? 1'b0 : video_aspect.interlace;
 assign VGA_SL = 0;
+// FES: the framebuffer option is a clk_1x register and VGA_F1 is read on clk_vid.
+(* altera_attribute = {"-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS"} *) reg [1:0] fb_sync;
+always @(posedge CLK_VIDEO) fb_sync <= {fb_sync[0], status[14]};
 logic [11:0] aspect_x, aspect_y;
 
 // FES: the shape options are clk_1x registers, so each bit crosses into clk_vid
