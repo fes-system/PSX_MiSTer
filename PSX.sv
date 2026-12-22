@@ -1438,11 +1438,23 @@ assign VGA_F1   =  status[14] ? 1'b0 : video_aspect.interlace;
 assign VGA_SL = 0;
 logic [11:0] aspect_x, aspect_y;
 
-wire [1:0] ar = status[33:32];
+// FES: the shape options are clk_1x registers, so each bit crosses into clk_vid
+// through its own synchroniser. The bits of one change can land a clock apart;
+// the shell takes a shape only from two equal samples.
+(* altera_attribute = {"-name SYNCHRONIZER_IDENTIFICATION FORCED_IF_ASYNCHRONOUS"} *) reg [1:0] ar_lo_sync, ar_hi_sync, wide_lo_sync, wide_hi_sync, vram_sync;
+always @(posedge CLK_VIDEO) begin
+	ar_lo_sync   <= {ar_lo_sync[0],   status[32]};
+	ar_hi_sync   <= {ar_hi_sync[0],   status[33]};
+	wide_lo_sync <= {wide_lo_sync[0], status[53]};
+	wide_hi_sync <= {wide_hi_sync[0], status[54]};
+	vram_sync    <= {vram_sync[0],    status[11]};
+end
+wire [1:0] ar = {ar_hi_sync[1], ar_lo_sync[1]};
+wire [1:0] wide = {wide_hi_sync[1], wide_lo_sync[1]};
 reg [11:0] arx, ary;
 always @(posedge CLK_VIDEO) begin
-	arx <= (!ar) ? ((status[54:53] == 1) ? 12'd3 : (status[54:53] == 2) ? 12'd5 : (status[54:53] == 3) ? 12'd16 : status[11] ? 12'd2 : aspect_x) : {10'd0, ar - 1'd1};
-	ary <= (!ar) ? ((status[54:53] == 1) ? 12'd2 : (status[54:53] == 2) ? 12'd3 : (status[54:53] == 3) ? 12'd9 : status[11] ? 12'd1 : aspect_y) : 12'd0;
+	arx <= (!ar) ? ((wide == 1) ? 12'd3 : (wide == 2) ? 12'd5 : (wide == 3) ? 12'd16 : vram_sync[1] ? 12'd2 : aspect_x) : {10'd0, ar - 1'd1};
+	ary <= (!ar) ? ((wide == 1) ? 12'd2 : (wide == 2) ? 12'd3 : (wide == 3) ? 12'd9 : vram_sync[1] ? 12'd1 : aspect_y) : 12'd0;
 end
 assign VIDEO_ARX = {1'b0, arx};
 assign VIDEO_ARY = {1'b0, ary};

@@ -72,19 +72,6 @@ text colours one overlay pixel from the old or new character for one clock. Quar
 names the first sources and counts the rest ([+ N more])."""
 
 [[basis]]
-rule = "CDC-50012"
-name = "picture-shape"
-count = 24
-match = { 0 = '<emu>(?:hps_io\|status\[\d+\](?:~DUPLICATE)?|Mux_\d+_rtl_\d+\|auto_generated\|altera_syncram_impl\d+\|ram_block\w+~reg\d+)(?:\s+soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|(?:hps_io\|status\[\d+\](?:~DUPLICATE)?|Mux_\d+_rtl_\d+\|auto_generated\|altera_syncram_impl\d+\|ram_block\w+~reg\d+))*(?:\s+\[\+ \d+ more\])?', 1 = '<emu>ar[xy]\[\d+\]', 2 = 'soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|pll\|u_s2\|fes_mister_core_pll_s2_outclk0\s+soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|pll2\|u_hvio\|fes_mister_core_pll2_hvio_outclk0', 3 = 'soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|pll2\|u_hvio\|fes_mister_core_pll2_hvio_outclk0', 4 = 'Asynchronous transfer' }
-qualifier = """arx and ary (VIDEO_ARX and VIDEO_ARY, 12 bits each) are registered on \
-clk_vid from upstream's shape table, itself read on clk_vid, or from the menu's Aspect \
-ratio and widescreen options, which are status bits registered in clk_1x. Those bits \
-change only when the user changes an option, and one clk_vid sample that lands on the \
-change can mix the old and new shape. The next sample is whole. The shell (1.8) takes a \
-shape only when two clk_vid samples in a row agree (fes_mister_aspect.v), so it never \
-passes the mixed one on. Shells before 1.8 do not read the shape and report no row."""
-
-[[basis]]
 rule = "LNT-30010"
 name = "fifo-resets"
 count = 7
