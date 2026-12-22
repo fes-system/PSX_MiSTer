@@ -208,11 +208,12 @@ wire FFrequest = 1'b0;
 wire syncVideoOut = 0; //status[57] && ~FB_LL && ~DIRECT_VIDEO;
 wire syncVideoClock = 0; //status[56] && ~FB_LL && ~DIRECT_VIDEO;
 
+// FES: module level, as Quartus Pro applies a block variable's initial value on every clock.
+reg pald = 0, pald2 = 0;
+reg pdbg = 0, pdbg2 = 0;
+reg pffw = 0, pffw2 = 0;
+reg [3:0] cfg_state = 0;
 always @(posedge CLK_50M) begin : cfg_block
-	reg pald = 0, pald2 = 0;
-	reg pdbg = 0, pdbg2 = 0;
-	reg pffw = 0, pffw2 = 0;
-	reg [3:0] state = 0;
 
 	pald  <= isPal;
 	pald2 <= pald;
@@ -224,11 +225,11 @@ always @(posedge CLK_50M) begin : cfg_block
 	pffw2 <= pffw;
 
 	cfg_write <= 0;
-	if(pald2 != pald || pdbg2 != pdbg || pffw2 != pffw) state <= 1;
+	if(pald2 != pald || pdbg2 != pdbg || pffw2 != pffw) cfg_state <= 1;
 
 	if(!cfg_waitrequest) begin
-		if(state) state<=state+1'd1;
-		case(state)
+		if(cfg_state) cfg_state<=cfg_state+1'd1;
+		case(cfg_state)
 			1: begin
 					cfg_address <= 0;
 					cfg_data <= 0;
