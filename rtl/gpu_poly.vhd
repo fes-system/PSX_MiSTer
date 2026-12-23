@@ -12,6 +12,7 @@ entity gpu_poly is
       clk2xIndex           : in  std_logic;
       ce                   : in  std_logic;
       reset                : in  std_logic;
+      drawer_reset         : in  std_logic;
       
       REPRODUCIBLEGPUTIMING: in  std_logic;
       textureFilter        : in  std_logic_vector(1 downto 0);
@@ -1159,6 +1160,13 @@ begin
                   end if;
                       
             end case;
+            
+            -- FES: GP1(01h) drops a polygon command that is still waiting for parameters, as it
+            -- does a line's. Kept, it would take the next list's first words as its own.
+            if (drawer_reset = '1' and (state = REQUESTCOLOR or state = REQUESTPOS or state = REQUESTTEXTURE)) then
+               state <= IDLE;
+               done  <= '1';
+            end if;
          
          end if;
          
