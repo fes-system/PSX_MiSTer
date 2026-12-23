@@ -22,6 +22,7 @@ module sdram
 (
 	input              init,        // reset to initialize RAM
 	input              clk,         // clock ~100MHz
+	input              clk_ram,     // FES: clk's rate, forwarded inverted as SDRAM_CLK
 	input              clk_base,    // clock ~33MHz
                       
 	input              SDRAM_EN,    // Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0 
@@ -572,7 +573,7 @@ sdramclk_ddr
 (
 	.datain_h(1'b0),
 	.datain_l(1'b1),
-	.outclock(clk),
+	.outclock(clk_ram), // FES: its own phase, see fes/sdram.toml
 	.dataout(SDRAM_CLK),
 	.aclr(1'b0),
 	.aset(1'b0),
