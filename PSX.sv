@@ -161,6 +161,7 @@ wire pll_locked;
 wire clk_1x;
 wire clk_2x;
 wire clk_3x;
+wire clk_sdram; // FES: clk_3x 0.3 ns earlier, forwarded to the SDRAM chip
 wire clk_vid;
 
 pll pll
@@ -170,6 +171,7 @@ pll pll
 	.outclk_0(clk_1x),
 	.outclk_1(clk_2x),
 	.outclk_2(clk_3x),
+	.outclk_3(clk_sdram), // FES
 	.locked(pll_locked)
 );
 
@@ -1288,6 +1290,7 @@ sdram sdram
    .SDRAM_EN(1),
 	.init(~pll_locked),
 	.clk(clk_3x),
+	.clk_ram(clk_sdram), // FES
 	.clk_base(clk_1x),
 
 	.refreshForce(sdr_refresh),
@@ -1353,6 +1356,7 @@ sdram sdram2
 
 	.init(~pll_locked),
 	.clk(clk_3x),
+	.clk_ram(clk_3x), // FES
 	.clk_base(clk_1x),
 
 	.refreshForce(1'b0),

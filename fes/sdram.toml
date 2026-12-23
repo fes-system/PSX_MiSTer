@@ -4,7 +4,11 @@
 # from dq_reg (sampled from DQ on every rising edge) when the read's
 # data_ready_delay bit reaches 7, so the word kept is the one registered 4
 # clocks after READ's edge. clk_3x is the PLL's outclk_2.
+# SDRAM_CLK is outclk_3 inverted: clk_3x's rate, two VCO steps (0.31 ns)
+# earlier. Forwarding clk_3x itself left the read's setup at -0.02 to 0.03 ns
+# from build to build, with 1.4 ns of hold and 0.6 ns of output setup spare.
 version = 1
 cas_latency = 3
 read_clock = 4
 controller_clock = 2
+forwarded_clock = 3
