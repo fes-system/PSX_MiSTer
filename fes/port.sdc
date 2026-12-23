@@ -1,6 +1,6 @@
 # PSX (fes-system/PSX_MiSTer, branch fes), built as mister.psx. Upstream's
 # PSX.sdc, reviewed for the DE25 MiSTer shell, which builds the core's two
-# PLLs as their own IOPLLs: pll (clk_1x, clk_2x, clk_3x) as a cascade, and
+# PLLs as their own IOPLLs: pll (clk_1x, clk_2x, clk_3x; see ddram.toml), and
 # pll2 (clk_vid) as one HVIO IOPLL that pll_cfg retunes between NTSC and PAL.
 
 # The SDRAM controller's reset: the PLL lock enters clk_3x through init_sync,
