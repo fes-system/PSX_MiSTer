@@ -1021,7 +1021,9 @@ begin
                      skip := '1';
                   end if;
                   
-                  if (to_integer(xStart(43 downto 32)) > drawingAreaRight) then
+                  -- FES: compare two integers. integer > unsigned uses the overload whose left
+                  -- operand is NATURAL, and xStart is negative when a line starts left of the screen.
+                  if (to_integer(xStart(43 downto 32)) > to_integer(drawingAreaRight)) then
                      skip := '1';
                   end if;                  
                   
