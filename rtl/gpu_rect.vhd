@@ -11,6 +11,7 @@ entity gpu_rect is
       clk2xIndex           : in  std_logic;
       ce                   : in  std_logic;
       reset                : in  std_logic;
+      drawer_reset         : in  std_logic;
       
       REPRODUCIBLEGPUTIMING: in  std_logic;
       
@@ -375,6 +376,13 @@ begin
                   end if;
                        
             end case;
+            
+            -- FES: GP1(01h) drops a rectangle command that is still waiting for parameters, as it
+            -- does a line's. Kept, it would take the next list's first words as its own.
+            if (drawer_reset = '1' and (state = REQUESTPOS or state = REQUESTTEXTURE or state = REQUESTSIZE)) then
+               state <= IDLE;
+               done  <= '1';
+            end if;
          
          end if;
          

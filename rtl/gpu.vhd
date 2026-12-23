@@ -642,7 +642,8 @@ begin
                      when 16#01# => -- clear fifo
                         fifoIn_reset <= '1';   
                         drawer_reset <= '1';
-                        -- todo: must reset drawing units to idle? -> ridge racer triggers that in the middle of a rectangle command clearing the screen
+                        -- FES: a line, polygon or rectangle still waiting for parameters is dropped; one already drawing finishes
+                        -- (ridge racer triggers that in the middle of a rectangle command clearing the screen)
                         -- reset CLUT cache?
                         
                      when 16#02# => -- ack irq
@@ -1287,6 +1288,7 @@ begin
       clk2xIndex           => clk2xIndex,      
       ce                   => ce,        
       reset                => softreset or SS_reset,     
+      drawer_reset         => drawer_reset,
       
       REPRODUCIBLEGPUTIMING=> REPRODUCIBLEGPUTIMING,
       
@@ -1346,6 +1348,7 @@ begin
       clk2xIndex           => clk2xIndex,
       ce                   => ce,        
       reset                => softreset or SS_reset,   
+      drawer_reset         => drawer_reset,
 
       REPRODUCIBLEGPUTIMING=> REPRODUCIBLEGPUTIMING,    
       textureFilter        => textureFilter,
