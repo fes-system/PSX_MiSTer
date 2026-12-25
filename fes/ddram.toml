@@ -3,11 +3,8 @@
 # waiting for it: Tekken lost its HUD and pieces of its fighters. The FPGA's
 # own LPDDR4 answers in time. The FES runtime puts nothing in DDRAM directly.
 # DDRAM_CLK is clk_2x, the PLL's outclk_1.
+# That memory's 166.67 MHz reference runs the core's PLL too: clk_1x, clk_2x and
+# clk_3x are 91 ppm fast from there; one PLL on the board's 50 MHz is 432 ppm slow.
 version = 1
 memory = "fpga"
 clock = 1
-# One IOPLL makes clk_1x, clk_2x and clk_3x 432 ppm slow: 33.854 MHz for
-# 33.869. The exact two-stage plan has twice the clock uncertainty, and missed
-# the memory controller's own hold limit by 0.040 ns. A game runs 1.6 s slower
-# in an hour; the picture's clock is pll2, which does not change.
-single_pll_ppm = 433
