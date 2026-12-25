@@ -116,10 +116,12 @@ registered reset net, mapped both ways."""
 [[basis]]
 rule = "TMC-20602"
 name = "core-fanout-tension"
-match = { 0 = '<emu>psx\|ipsx_top\|(?:ce|isavestates\|(?:SS_Adr\[\d+\]|loading_savestate|reset_out))(?:~DUPLICATE|~_Duplicate(?:_\d+)?)?' }
-qualifier = """Placement advisory: the core's clock enable, the savestate address and \
-its load/reset flags each reach thousands of registers across the core. Their paths \
-meet timing; the fitter already duplicates them."""
+match = { 0 = '<emu>psx\|ipsx_top\|(?:ce|isavestates\|(?:SS_Adr\[\d+\]|loading_savestate|reset_out|ss_reset))(?:~DUPLICATE|~_Duplicate(?:_\d+)?)?' }
+qualifier = """Placement advisory, no fixed count: the core's clock enable, the savestate \
+address, its load flag and its two resets (reset_out, and ss_reset, which clears every \
+block's saved-state registers) each reach thousands of registers across the core. Quartus \
+lists a register once its tension passes 100,000, so a fit lists more or fewer of them: \
+ss_reset comes in at 101,922. Their paths meet timing; the fitter already duplicates them."""
 
 [[basis]]
 rule = "CDC-50008"
