@@ -155,6 +155,24 @@ assign ram_idle = ram_idleNext && !ch3_req;
 
 reg [10:0] lastbank;
 
+// FES: the chips' row timing (IS42VM16320G-6, 9.84 ns a clock). ACTIVE to READ
+// or WRITE takes 2 clocks (tRCD 18 ns), ACTIVE to PRECHARGE 5 (tRAS 42 ns), the
+// last word of a write to PRECHARGE 2 (tWR 15 ns), PRECHARGE to the next command
+// 2 (tRP 18 ns), ACTIVE to ACTIVE 7 (tRC 60 ns), and a refresh 9 (tRFC 80 ns).
+// Upstream leaves 6 clocks for a write and 7 for a refresh, closes the row 4 clocks
+// after ACTIVE, and closes it with each of the four READs of a line, not the last.
+//
+// A read of one word gets a PRECHARGE of its own, and the clocks behind it are
+// where a refresh goes that is due: it is over before the core can ask again.
+// A row that the CPU wrote to stays open until its next request could be here,
+// so a run of writes to one row goes as fast as upstream's.
+reg        row_open     = 0; // PRECHARGE has to close the row
+reg        read_closed  = 0; // it did, after a read of one word
+reg [15:0] write_row;        // chip, bank and row of the CPU's last write
+reg        refresh_due  = 0;
+reg        refresh_late = 0; // one more is due: don't wait for a read any longer
+wire       write_hit    = (ch2_req | ch2_rq) & ~ch2_rnw & ({ch2_addr[26], ch2_addr[24:10]} == write_row);
+
 // ch3 buffered for timing closure
 reg [26:0]  ch3buf_addr;
 reg [31:0]  ch3buf_din; 
@@ -172,7 +190,7 @@ always @(posedge clk_base) begin
    clk1xToggle <= !clk1xToggle;
       
    ram_idleNext <= 0;
-   if (state == STATE_IDLE || state == STATE_IDLE_1 || state == STATE_IDLE_2 || (state == STATE_RW1 && saved_wr) || state == STATE_RW2) begin
+   if (state == STATE_IDLE || state == STATE_IDLE_1) begin // FES: a write now takes longer to get there
       if (refresh_count < (cycles_per_refresh - 14'd16) && !ch1_rq && !ch2_rq && !ch3_rq) begin
          ram_idleNext <= 1;
       end
@@ -218,6 +236,8 @@ reg cache_done_1  = 0;
 reg cache_done_2  = 0;
 reg cache_done_3  = 0;
 reg [3:0] cache_wr_next = 0;
+reg [7:0] cache_line;       // FES: where the line being read goes
+reg [1:0] cache_word;
 
 reg       dma_buffer    = 0;
 reg       dma_done      = 0;
@@ -282,6 +302,8 @@ always @(posedge clk) begin
 	refreshForce_req <= refreshForce_req | (refreshForce & ~refreshForce_1);
 
 	refresh_count <= refresh_count+1'b1;
+	refresh_due   <= refresh_count > cycles_per_refresh;   // FES
+	refresh_late  <= refresh_count > 2*cycles_per_refresh; // FES
 
 	data_ready_delay1 <= data_ready_delay1>>1;
 	data_ready_delay2 <= data_ready_delay2>>1;
@@ -306,11 +328,19 @@ always @(posedge clk) begin
    if(data_ready_delay1[2]) ch1_dout[ 95: 80]  <= dq_reg;
    if(data_ready_delay1[1]) ch1_dout[111: 96]  <= dq_reg;
    if(data_ready_delay1[0]) ch1_dout[127:112]  <= dq_reg;
-   if(data_ready_delay1[6] && ~dma_buffer && ~cache_buffer_next) ch1_ready_ramclock <= 1;
-   if(data_ready_delay1[4] && cache_buffer_next)                 ch1_ready_ramclock <= 1;
+   if(data_ready_delay1[6] && ~dma_buffer)                       ch1_ready_ramclock <= 1; // FES: a cache line's first word too, see below
    if(data_ready_delay1[6] && dma_buffer)                        dma_done <= 1;
 
-   if(data_ready_delay1[7]) cache_buffer_next <= cache_buffer;
+   // FES: the first word of a line is handed over as soon as a single word, so
+   // that a line which starts one or two clocks later, behind a write, still
+   // reaches the CPU on the same clk_base edge. The next line can then be asked
+   // for while the last words of this one go to the cache, so its place in the
+   // cache is taken over only when its own first word comes.
+   if(data_ready_delay1[7]) begin
+      cache_buffer_next <= cache_buffer;
+      cache_addr        <= cache_line;
+      cache_wr_next     <= 4'b0001 << cache_word;
+   end
    if(data_ready_delay1[6] && cache_buffer_next) cache_done_0 <= 1;
    if(data_ready_delay1[4] && cache_buffer_next) cache_done_1 <= 1;
    if(data_ready_delay1[2] && cache_buffer_next) cache_done_2 <= 1;
@@ -345,18 +375,18 @@ always @(posedge clk) begin
                SDRAM_BA    <= 2'b00;
             end
             if (refresh_count == startup_refresh_max-55 || refresh_count == startup_refresh_max-23) begin
-               // these refreshes need to be at least tREF (66ns) apart
+               // these refreshes need to be at least tRFC apart (FES: 80 ns, 9 clocks, upstream 8)
                command     <= CMD_AUTO_REFRESH;
             end
-            if (refresh_count == startup_refresh_max-47 || refresh_count == startup_refresh_max-15) begin
+            if (refresh_count == startup_refresh_max-46 || refresh_count == startup_refresh_max-14) begin
                command     <= CMD_AUTO_REFRESH;
             end
-            if (refresh_count == startup_refresh_max-39 || refresh_count == startup_refresh_max-7) begin
+            if (refresh_count == startup_refresh_max-37 || refresh_count == startup_refresh_max-5) begin
                // Now load the mode register
                command     <= CMD_LOAD_MODE;
                SDRAM_A     <= MODE;
             end
-            if (refresh_count == startup_refresh_max-36 || refresh_count == startup_refresh_max-4) begin
+            if (refresh_count == startup_refresh_max-34 || refresh_count == startup_refresh_max-2) begin
                // FES: and the extended one (BA = 2). The chip gives no value for
                // it after power-on, and it sets how strongly the chip drives DQ.
                command     <= CMD_LOAD_MODE;
@@ -390,6 +420,11 @@ always @(posedge clk) begin
             if (saved_128read) begin
                cas_addr[8:0] <= cas_addr[8:0] + 2'd2;
             end
+            if (row_open) begin // FES: a read of one word
+               command     <= CMD_PRECHARGE;
+               row_open    <= 0;
+               read_closed <= 1;
+            end
          end
          
          STATE_IDLE_6: begin 
@@ -405,6 +440,13 @@ always @(posedge clk) begin
             if (saved_128read) begin
                cas_addr[8:0] <= cas_addr[8:0] + 2'd2;
             end
+            if (read_closed && refresh_due) begin // FES: the core can't ask again before this is over
+               state         <= STATE_RFSH;
+               command       <= CMD_AUTO_REFRESH;
+               chip          <= 0;
+               refresh_count <= refresh_count - cycles_per_refresh + 1'd1;
+            end
+            read_closed <= 0;
          end
          
          STATE_IDLE_4: begin
@@ -412,6 +454,7 @@ always @(posedge clk) begin
             if (saved_128read) begin
                command       <= CMD_READ;
                SDRAM_A       <= cas_addr;
+               SDRAM_A[10]   <= 1; // FES: only the last READ closes the row
                saved_128read <= 0;
             end
          end
@@ -422,37 +465,42 @@ always @(posedge clk) begin
          
          STATE_IDLE_2: begin
             state <= STATE_IDLE_1;
+            if (row_open) begin // FES: the CPU wrote, and its next request is here if it did not pause
+               if (write_hit && !refresh_late) begin
+                  command            <= CMD_WRITE;
+                  SDRAM_A            <= {~ch2_be[1:0], 1'b0, ch2_addr[25], ch2_addr[9:1]};
+                  {dq_out, dq_oe}    <= {ch2_din[15:0], 1'b1};
+                  saved_data         <= ch2_din;
+                  saved_be           <= ch2_be;
+                  ch2_rq             <= 0;
+                  ch2_ready_ramclock <= 1;
+                  state              <= STATE_RW2;
+               end
+               else begin
+                  command  <= CMD_PRECHARGE;
+                  row_open <= 0;
+               end
+            end
          end
          
          STATE_IDLE_1: begin
-            state      <= STATE_IDLE;
-            // mask possible refresh to reduce colliding.
-            if (refresh_count > cycles_per_refresh) begin
-               //------------------------------------------------------------------------
-               //-- Start the refresh cycle. 
-               //-- This tasks tRFC (66ns), so 7 idle cycles are needed @ 120MHz
-               //------------------------------------------------------------------------
-               state    <= STATE_RFSH;
-               command  <= CMD_AUTO_REFRESH;
-               chip     <= 0;
-               refresh_count <= refresh_count - cycles_per_refresh + 1'd1;
-            end
+            state <= STATE_IDLE; // FES: no refresh here, the row may not be closed yet
          end
    
          STATE_RFSH: begin
-            state    <= STATE_IDLE_5;
+            state    <= STATE_IDLE_7; // FES: 9 clocks from the first chip's refresh to the next command, upstream 7 (the DE25 has no second chip for a port)
             command  <= CMD_AUTO_REFRESH;
             chip     <= 1;
          end
    
          STATE_IDLE: begin
             saved_128read <= 0;
-            if (refreshForce_req || refresh_count > cycles_per_refresh) begin
+            if (refreshForce_req || refresh_late) begin // FES: refresh_late, see above
                state            <= STATE_RFSH;
                command          <= CMD_AUTO_REFRESH;
                chip             <= 0;
                refreshForce_req <= 0;
-               if (refresh_count > cycles_per_refresh)
+               if (refresh_due)
                   refresh_count <= refresh_count - cycles_per_refresh + 1'd1;
                else
                   refresh_count <= 14'd0;
@@ -469,7 +517,7 @@ always @(posedge clk) begin
                dmafifo_read <= 1'b1;
                lastbank     <= dmafifo_adr[20:10];
             end else if(ch1_req | ch1_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b1, ch1_addr[25:1]};
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b0, ch1_addr[25:1]}; // FES: the row stays open, here and for ch2 and ch3
                chip         <= ch1_addr[26];
                saved_data   <= ch1_din;
                saved_wr     <= ~ch1_rnw;
@@ -479,11 +527,8 @@ always @(posedge clk) begin
                state        <= STATE_WAIT;
 
                cache_buffer <= ch1_cache;
-               cache_addr   <= ch1_addr[11:4];
-               if (ch1_addr[3:2] == 2'b00) cache_wr_next <= 4'b0001;
-               if (ch1_addr[3:2] == 2'b01) cache_wr_next <= 4'b0010;
-               if (ch1_addr[3:2] == 2'b10) cache_wr_next <= 4'b0100;
-               if (ch1_addr[3:2] == 2'b11) cache_wr_next <= 4'b1000;
+               cache_line   <= ch1_addr[11:4]; // FES
+               cache_word   <= ch1_addr[3:2];
                
                dma_buffer                <= ch1_dma;
                dma_reqprocessed_ramclock <= ch1_dma;
@@ -492,7 +537,7 @@ always @(posedge clk) begin
                saved_128read <= ch1_dma | ch1_cache;
                
             end else if(ch2_req | ch2_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch2_be[1:0], ch2_rnw, ch2_addr[25:1]};
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch2_be[1:0], 1'b0, ch2_addr[25:1]};
                chip       <= ch2_addr[26];
                saved_data <= ch2_din;
                saved_wr   <= ~ch2_rnw;
@@ -502,8 +547,10 @@ always @(posedge clk) begin
                command    <= CMD_ACTIVE;
                state      <= STATE_WAIT;
                ch2_ready_ramclock <= 1;
+               row_open   <= ~ch2_rnw; // FES
+               write_row  <= {ch2_addr[26], ch2_addr[24:10]};
             end else if(ch3_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch3buf_be[1:0], ch3buf_rnw, ch3buf_addr[25:1]};
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch3buf_be[1:0], 1'b0, ch3buf_addr[25:1]};
                chip       <= ch3buf_addr[26];
                saved_data <= ch3buf_din;
                saved_wr   <= ~ch3buf_rnw;
@@ -523,7 +570,8 @@ always @(posedge clk) begin
                {dq_out, dq_oe} <= {saved_data[15:0], 1'b1}; // FES
                if(!ch) begin
                   ch1_ready_ramclock  <= 1;
-                  state <= STATE_IDLE_2;
+                  SDRAM_A[10] <= 1; // FES
+                  state <= STATE_IDLE_4;
                end
                else begin
                   state <= STATE_RW2;
@@ -532,6 +580,7 @@ always @(posedge clk) begin
             else begin
                command <= CMD_READ;
                state   <= STATE_IDLE_9;
+               row_open <= ~saved_128read; // FES
                   if(ch == 0) data_ready_delay1[CAS_LATENCY+BURST_LENGTH] <= 1;
                else if(ch == 1) data_ready_delay2[CAS_LATENCY+BURST_LENGTH] <= 1;
                else             data_ready_delay3[CAS_LATENCY+BURST_LENGTH] <= 1;
@@ -544,18 +593,18 @@ always @(posedge clk) begin
                command              <= CMD_WRITE;
                {dq_out, dq_oe}      <= {saved_data[31:16], 1'b1}; // FES
                SDRAM_A[12:11]       <= ~saved_be[3:2];
-               if(~dmafifo_empty && (lastbank == dmafifo_adr[20:10])) begin
+               if(~dmafifo_empty && ~row_open && (lastbank == dmafifo_adr[20:10])) begin // FES: not into the CPU's row
                   cas_addr[8:0]     <= dmafifo_adr[9:1];
                   saved_data        <= dmafifo_data;
                   state             <= STATE_RW1;
                   dmafifo_read      <= 1'b1;
                end else begin
-                  state             <= STATE_IDLE_2;
-                  SDRAM_A[10]       <= 1;
+                  state             <= row_open ? STATE_IDLE_4 : STATE_IDLE_3; // FES: a clock more than upstream's
+                  SDRAM_A[10]       <= ~row_open;
                end
             end
             else begin
-               state                <= STATE_IDLE_2;
+               state                <= STATE_IDLE_3; // FES
                SDRAM_A[10]          <= 1;
                SDRAM_A[0]           <= 1;
                command              <= CMD_WRITE;
@@ -569,6 +618,8 @@ always @(posedge clk) begin
       if (init_sync[1]) begin // FES
          state <= STATE_STARTUP;
          refresh_count <= startup_refresh_max - sdram_startup_cycles;
+         row_open <= 0;
+         read_closed <= 0;
       end
    end
 	// FES: no high-impedance controller outputs while SDRAM_EN is low: the shell
