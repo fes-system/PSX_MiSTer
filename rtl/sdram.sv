@@ -164,14 +164,30 @@ reg [10:0] lastbank;
 //
 // A read of one word gets a PRECHARGE of its own, and the clocks behind it are
 // where a refresh goes that is due: it is over before the core can ask again.
-// A row that the CPU wrote to stays open until its next request could be here,
-// so a run of writes to one row goes as fast as upstream's.
+//
+// The row that the CPU wrote to stays open until its next request could be here.
+// A write into the same row goes straight in. A request for another bank opens
+// its row at once, as soon as upstream's, and the first row closes in the clock
+// behind that. Only another row of the same bank comes two clocks later. So that
+// this is rare, bits 11:10 of an address pick the bank (upstream: bits 24:23,
+// which are the same for all of the console's RAM).
 reg        row_open     = 0; // PRECHARGE has to close the row
 reg        read_closed  = 0; // it did, after a read of one word
-reg [15:0] write_row;        // chip, bank and row of the CPU's last write
+reg [15:0] write_row;        // chip, row and bank of the CPU's last write
+reg        close        = 0; // PRECHARGE for close_ba in the clock after this ACTIVE
+reg  [1:0] close_ba;
+reg  [1:0] cas_ba;           // the bank for READ and WRITE
 reg        refresh_due  = 0;
 reg        refresh_late = 0; // one more is due: don't wait for a read any longer
-wire       write_hit    = (ch2_req | ch2_rq) & ~ch2_rnw & ({ch2_addr[26], ch2_addr[24:10]} == write_row);
+wire       ch1_any      = ch1_req | ch1_rq;
+wire       ch2_any      = ch2_req | ch2_rq;
+wire       write_hit    = ch2_any & ~ch2_rnw & ({ch2_addr[26], ch2_addr[24:10]} == write_row);
+wire       other_bank   = (ch1_any ? ch1_addr[11:10] : ch2_addr[11:10]) != write_row[1:0];
+
+// Bits 25:1 of an address as column bit 9, bank, row and column bits 8:0
+function [24:0] place(input [24:0] a);
+   place = {a[24], a[10:9], a[23:11], a[8:0]};
+endfunction
 
 // ch3 buffered for timing closure
 reg [26:0]  ch3buf_addr;
@@ -236,8 +252,6 @@ reg cache_done_1  = 0;
 reg cache_done_2  = 0;
 reg cache_done_3  = 0;
 reg [3:0] cache_wr_next = 0;
-reg [7:0] cache_line;       // FES: where the line being read goes
-reg [1:0] cache_word;
 
 reg       dma_buffer    = 0;
 reg       dma_done      = 0;
@@ -328,19 +342,11 @@ always @(posedge clk) begin
    if(data_ready_delay1[2]) ch1_dout[ 95: 80]  <= dq_reg;
    if(data_ready_delay1[1]) ch1_dout[111: 96]  <= dq_reg;
    if(data_ready_delay1[0]) ch1_dout[127:112]  <= dq_reg;
-   if(data_ready_delay1[6] && ~dma_buffer)                       ch1_ready_ramclock <= 1; // FES: a cache line's first word too, see below
+   if(data_ready_delay1[6] && ~dma_buffer && ~cache_buffer_next) ch1_ready_ramclock <= 1;
+   if(data_ready_delay1[4] && cache_buffer_next)                 ch1_ready_ramclock <= 1; // FES: not sooner. The CPU may jump from this word to the line's last, which is in the cache one clock before it reads it there
    if(data_ready_delay1[6] && dma_buffer)                        dma_done <= 1;
 
-   // FES: the first word of a line is handed over as soon as a single word, so
-   // that a line which starts one or two clocks later, behind a write, still
-   // reaches the CPU on the same clk_base edge. The next line can then be asked
-   // for while the last words of this one go to the cache, so its place in the
-   // cache is taken over only when its own first word comes.
-   if(data_ready_delay1[7]) begin
-      cache_buffer_next <= cache_buffer;
-      cache_addr        <= cache_line;
-      cache_wr_next     <= 4'b0001 << cache_word;
-   end
+   if(data_ready_delay1[7]) cache_buffer_next <= cache_buffer;
    if(data_ready_delay1[6] && cache_buffer_next) cache_done_0 <= 1;
    if(data_ready_delay1[4] && cache_buffer_next) cache_done_1 <= 1;
    if(data_ready_delay1[2] && cache_buffer_next) cache_done_2 <= 1;
@@ -465,22 +471,6 @@ always @(posedge clk) begin
          
          STATE_IDLE_2: begin
             state <= STATE_IDLE_1;
-            if (row_open) begin // FES: the CPU wrote, and its next request is here if it did not pause
-               if (write_hit && !refresh_late) begin
-                  command            <= CMD_WRITE;
-                  SDRAM_A            <= {~ch2_be[1:0], 1'b0, ch2_addr[25], ch2_addr[9:1]};
-                  {dq_out, dq_oe}    <= {ch2_din[15:0], 1'b1};
-                  saved_data         <= ch2_din;
-                  saved_be           <= ch2_be;
-                  ch2_rq             <= 0;
-                  ch2_ready_ramclock <= 1;
-                  state              <= STATE_RW2;
-               end
-               else begin
-                  command  <= CMD_PRECHARGE;
-                  row_open <= 0;
-               end
-            end
          end
          
          STATE_IDLE_1: begin
@@ -495,7 +485,20 @@ always @(posedge clk) begin
    
          STATE_IDLE: begin
             saved_128read <= 0;
-            if (refreshForce_req || refresh_late) begin // FES: refresh_late, see above
+            if (row_open && write_hit && dmafifo_empty && !ch1_any && !refresh_late && !refreshForce_req) begin // FES
+               command            <= CMD_WRITE;
+               SDRAM_A            <= {~ch2_be[1:0], 1'b0, ch2_addr[25], ch2_addr[9:1]};
+               {dq_out, dq_oe}    <= {ch2_din[15:0], 1'b1};
+               saved_data         <= ch2_din;
+               saved_be           <= ch2_be;
+               ch2_rq             <= 0;
+               ch2_ready_ramclock <= 1;
+               state              <= STATE_RW2;
+            end else if (row_open && !(other_bank && (ch1_any || ch2_any) && dmafifo_empty && !refresh_late && !refreshForce_req)) begin // FES
+               command  <= CMD_PRECHARGE;
+               row_open <= 0;
+               state    <= STATE_IDLE_1;
+            end else if (refreshForce_req || refresh_late) begin // FES: refresh_late, see above
                state            <= STATE_RFSH;
                command          <= CMD_AUTO_REFRESH;
                chip             <= 0;
@@ -506,7 +509,7 @@ always @(posedge clk) begin
                   refresh_count <= 14'd0;
                
             end else if(~dmafifo_empty) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b0, dmafifo_adr[25:1]};
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b0, place(dmafifo_adr[25:1])};
                chip         <= dmafifo_adr[26];
                saved_data   <= dmafifo_data;
                saved_wr     <= 1'b1;
@@ -516,8 +519,9 @@ always @(posedge clk) begin
                state        <= STATE_WAIT;
                dmafifo_read <= 1'b1;
                lastbank     <= dmafifo_adr[20:10];
-            end else if(ch1_req | ch1_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b0, ch1_addr[25:1]}; // FES: the row stays open, here and for ch2 and ch3
+               cas_ba       <= dmafifo_adr[11:10]; // FES
+            end else if(ch1_any) begin
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {2'b00, 1'b0, place(ch1_addr[25:1])}; // FES: the row stays open, here and for ch2 and ch3
                chip         <= ch1_addr[26];
                saved_data   <= ch1_din;
                saved_wr     <= ~ch1_rnw;
@@ -527,8 +531,11 @@ always @(posedge clk) begin
                state        <= STATE_WAIT;
 
                cache_buffer <= ch1_cache;
-               cache_line   <= ch1_addr[11:4]; // FES
-               cache_word   <= ch1_addr[3:2];
+               cache_addr   <= ch1_addr[11:4];
+               if (ch1_addr[3:2] == 2'b00) cache_wr_next <= 4'b0001;
+               if (ch1_addr[3:2] == 2'b01) cache_wr_next <= 4'b0010;
+               if (ch1_addr[3:2] == 2'b10) cache_wr_next <= 4'b0100;
+               if (ch1_addr[3:2] == 2'b11) cache_wr_next <= 4'b1000;
                
                dma_buffer                <= ch1_dma;
                dma_reqprocessed_ramclock <= ch1_dma;
@@ -536,8 +543,13 @@ always @(posedge clk) begin
                
                saved_128read <= ch1_dma | ch1_cache;
                
-            end else if(ch2_req | ch2_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch2_be[1:0], 1'b0, ch2_addr[25:1]};
+               cas_ba   <= ch1_addr[11:10]; // FES
+               close    <= row_open;
+               close_ba <= write_row[1:0];
+               row_open <= 0;
+               
+            end else if(ch2_any) begin
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch2_be[1:0], 1'b0, place(ch2_addr[25:1])};
                chip       <= ch2_addr[26];
                saved_data <= ch2_din;
                saved_wr   <= ~ch2_rnw;
@@ -547,11 +559,15 @@ always @(posedge clk) begin
                command    <= CMD_ACTIVE;
                state      <= STATE_WAIT;
                ch2_ready_ramclock <= 1;
-               row_open   <= ~ch2_rnw; // FES
+               cas_ba     <= ch2_addr[11:10]; // FES
+               close      <= row_open;
+               close_ba   <= write_row[1:0];
+               row_open   <= ~ch2_rnw;
                write_row  <= {ch2_addr[26], ch2_addr[24:10]};
             end else if(ch3_rq) begin
-               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch3buf_be[1:0], 1'b0, ch3buf_addr[25:1]};
+               {cas_addr[12:9],SDRAM_BA,SDRAM_A,cas_addr[8:0]} <= {~ch3buf_be[1:0], 1'b0, place(ch3buf_addr[25:1])};
                chip       <= ch3buf_addr[26];
+               cas_ba     <= ch3buf_addr[11:10]; // FES
                saved_data <= ch3buf_din;
                saved_wr   <= ~ch3buf_rnw;
                saved_be   <= ch3buf_be;
@@ -562,9 +578,18 @@ always @(posedge clk) begin
             end
          end
    
-         STATE_WAIT: state <= STATE_RW1;
+         STATE_WAIT: begin
+            state <= STATE_RW1;
+            close <= 0;
+            if (close) begin // FES: the CPU's row in another bank
+               command     <= CMD_PRECHARGE;
+               SDRAM_BA    <= close_ba;
+               SDRAM_A[10] <= 0;
+            end
+         end
          STATE_RW1: begin
-            SDRAM_A <= cas_addr;
+            SDRAM_A  <= cas_addr;
+            SDRAM_BA <= cas_ba; // FES
             if(saved_wr) begin
                command  <= CMD_WRITE;
                {dq_out, dq_oe} <= {saved_data[15:0], 1'b1}; // FES
@@ -599,7 +624,7 @@ always @(posedge clk) begin
                   state             <= STATE_RW1;
                   dmafifo_read      <= 1'b1;
                end else begin
-                  state             <= row_open ? STATE_IDLE_4 : STATE_IDLE_3; // FES: a clock more than upstream's
+                  state             <= row_open ? STATE_IDLE_2 : STATE_IDLE_3; // FES: IDLE with the row open, or closed a clock later than upstream
                   SDRAM_A[10]       <= ~row_open;
                end
             end
@@ -620,6 +645,7 @@ always @(posedge clk) begin
          refresh_count <= startup_refresh_max - sdram_startup_cycles;
          row_open <= 0;
          read_closed <= 0;
+         close <= 0;
       end
    end
 	// FES: no high-impedance controller outputs while SDRAM_EN is low: the shell
