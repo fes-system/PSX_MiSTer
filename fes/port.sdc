@@ -9,9 +9,10 @@ set psx_init_sync [get_registers -nowarn "${base}|emu|sdram|init_sync\[0\]"]
 if {[get_collection_size $psx_init_sync] != 1} {error "mister.psx SDRAM init synchroniser changed"}
 set_false_path -to $psx_init_sync
 
-# The PAL switch: the CLK_50M block samples isPal (clk_1x) into pald, then
-# pald2, before it drives pll_cfg; pald is the synchroniser's first register.
-set psx_pald [get_registers -nowarn "${base}|emu|*pald"]
+# The PAL switch: the CLK_50M block samples isPal (clk_1x) into pald_meta, then
+# pald, before it compares and drives pll_cfg; pald_meta is the synchroniser's
+# first register.
+set psx_pald [get_registers -nowarn "${base}|emu|*pald_meta"]
 if {[get_collection_size $psx_pald] != 1} {error "mister.psx PAL switch synchroniser changed"}
 set_false_path -to $psx_pald
 

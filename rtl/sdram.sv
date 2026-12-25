@@ -98,6 +98,7 @@ localparam CAS_LATENCY         = 3'd3;     // 2 for < 100MHz, 3 for >100MHz (FES
 localparam OP_MODE             = 2'b00;    // only 00 (standard operation) allowed
 localparam NO_WRITE_BURST      = 1'b1;     // 0= write burst enabled, 1=only single access write
 localparam MODE                = {3'b000, NO_WRITE_BURST, OP_MODE, CAS_LATENCY, ACCESS_TYPE, BURST_CODE};
+localparam EXT_MODE            = 13'd0;    // FES: the DE25 chips' extended mode register: full drive strength, all banks refreshed
 
 localparam sdram_startup_cycles= 14'd12100;// 100us, plus a little more, @ 100MHz
 localparam cycles_per_refresh  = 14'd780;  // (64000*100)/8192-1 Calc'd as (64ms @ 100MHz)/8192 rose
@@ -344,6 +345,13 @@ always @(posedge clk) begin
                // Now load the mode register
                command     <= CMD_LOAD_MODE;
                SDRAM_A     <= MODE;
+            end
+            if (refresh_count == startup_refresh_max-36 || refresh_count == startup_refresh_max-4) begin
+               // FES: and the extended one (BA = 2). The chip gives no value for
+               // it after power-on, and it sets how strongly the chip drives DQ.
+               command     <= CMD_LOAD_MODE;
+               SDRAM_A     <= EXT_MODE;
+               SDRAM_BA    <= 2'b10;
             end
    
             if (!refresh_count) begin

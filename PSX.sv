@@ -211,13 +211,15 @@ wire syncVideoOut = 0; //status[57] && ~FB_LL && ~DIRECT_VIDEO;
 wire syncVideoClock = 0; //status[56] && ~FB_LL && ~DIRECT_VIDEO;
 
 // FES: module level, as Quartus Pro applies a block variable's initial value on every clock.
+(* preserve *) reg pald_meta = 0; // FES: isPal is a clk_1x register, so one register takes it before it is compared
 reg pald = 0, pald2 = 0;
 reg pdbg = 0, pdbg2 = 0;
 reg pffw = 0, pffw2 = 0;
 reg [3:0] cfg_state = 0;
 always @(posedge CLK_50M) begin : cfg_block
 
-	pald  <= isPal;
+	pald_meta <= isPal; // FES
+	pald  <= pald_meta;
 	pald2 <= pald;
 
 	pdbg  <= syncVideoClock;
@@ -285,7 +287,12 @@ always @(posedge clk_1x) begin : ffwd
 	fast_forward <= (FFrequest | ff_latch);
 end
 
-wire reset_or = RESET | buttons[1] | status[0] | bios_download | exe_download | cdDownloadReset;
+// FES: RESET is a CLK_50M register, and the shell may run clk_1x from another
+// pin, so two registers take it into clk_1x before the core uses it.
+(* preserve *) reg [1:0] reset_sync = 2'b11;
+always @(posedge clk_1x) reset_sync <= {reset_sync[0], RESET};
+
+wire reset_or = reset_sync[1] | buttons[1] | status[0] | bios_download | exe_download | cdDownloadReset;
 
 ////////////////////////////  HPS I/O  //////////////////////////////////
 
