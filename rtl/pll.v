@@ -11,7 +11,7 @@ module pll (
 		output wire  outclk_0, // outclk0.clk
 		output wire  outclk_1, // outclk1.clk
 		output wire  outclk_2, // outclk2.clk
-		output wire  outclk_3, // FES: outclk_2, 0.3 ns earlier, for SDRAM_CLK
+		output wire  outclk_3, // FES: outclk_2, 7.4 ns later, for the SDRAM read
 		output wire  locked    //  locked.export
 	);
 

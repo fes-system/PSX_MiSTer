@@ -22,7 +22,7 @@ module sdram
 (
 	input              init,        // reset to initialize RAM
 	input              clk,         // clock ~100MHz
-	input              clk_ram,     // FES: clk's rate, forwarded inverted as SDRAM_CLK
+	input              clk_capture, // FES: clk's rate, later: the DQ pins' registers take the read words on it
 	input              clk_base,    // clock ~33MHz
                       
 	input              SDRAM_EN,    // Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0 
@@ -238,7 +238,18 @@ reg [CAS_LATENCY+BURST_LENGTH:0] data_ready_delay1, data_ready_delay2, data_read
 reg [12:0] cas_addr;
 reg [31:0] saved_data;
 reg  [3:0] saved_be;
-reg [15:0] dq_reg;
+// FES: the read word comes through the shell's capture, whose registers sit in
+// the DQ pins, not from a register in the fabric. dq_reg changes on clk's
+// falling edge, half a clock later than upstream's, and the registers below take
+// it on the same edge as before.
+wire [15:0] dq_reg;
+fes_sdram_capture #(.FALLING(1)) dq_capture
+(
+	.capture_clock(clk_capture),
+	.clock(clk),
+	.SDRAM_DQ(SDRAM_DQ),
+	.data(dq_reg)
+);
 
 reg [1:0] ch;
 
@@ -276,7 +287,6 @@ always @(posedge clk) begin
 	data_ready_delay2 <= data_ready_delay2>>1;
 	data_ready_delay3 <= data_ready_delay3>>1;
 
-	dq_reg <= SDRAM_DQ;
    
    cache_wr     <= 0;
    cache_done_0 <= 0;
@@ -581,7 +591,7 @@ sdramclk_ddr
 (
 	.datain_h(1'b0),
 	.datain_l(1'b1),
-	.outclock(clk_ram), // FES: its own phase, see fes/sdram.toml
+	.outclock(clk),
 	.dataout(SDRAM_CLK),
 	.aclr(1'b0),
 	.aset(1'b0),
