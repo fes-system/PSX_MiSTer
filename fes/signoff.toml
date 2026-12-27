@@ -138,3 +138,18 @@ clk_2x's 14.76 ns, so its bits reach the first stage within one capture edge of 
 other. The values change on a GPU display-mode write or once per line and are read \
 again before they are used. Nine fields are bounded; a fit reports those Quartus forms \
 into buses, three to six of them so far."""
+
+[[basis]]
+rule = "CDC-50004"
+name = "clk2x-phase"
+count = 1
+minimum = 0
+match = { 0 = '<emu>psx\|ipsx_top\|clk1xToggle(?:~DUPLICATE)?', 1 = '<emu>psx\|ipsx_top\|clk2xIndex(?:~DUPLICATE)?', 2 = 'soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|pll\|fes_mister_core_pll_outclk0', 3 = 'soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|pll\|fes_mister_core_pll_outclk1', 4 = 'soc_inst\|subsys_periph\|fes_scanout\|fes_scanout\|emu\|psx\|ipsx_top\|clk1xToggle2X(?:~DUPLICATE)?' }
+qualifier = """Not an asynchronous crossing. clk1xToggle flips on every clk_1x edge, and \
+clk_2x compares it with its own copy, clk1xToggle2X, to learn which half of the clk_1x \
+period it is in (clk2xIndex). clk_1x and clk_2x are outputs of one PLL, at 1:2 with \
+related edges, and stay in one clock group: the timing analyser checks setup and hold \
+between them, and the build stops on a miss. A synchroniser here would put the phase flag \
+out by its delay. The design is upstream's. Quartus lists the row in some fits and not \
+in others: one row in the nightly build of 25 Dec 2026, none in the build of the same \
+commit on 26 Dec."""
