@@ -853,11 +853,12 @@ wire multitapAnalog  = (status[57:56] == 2'b10);
 wire [1:0] padMode;
 reg  [1:0] padMode_1;
 
-// FES: a pad that reports no sticks (digital, or a DualShock with its light off)
+// FES: a DualShock with its light off, or a pad on a digital multitap,
 // takes the left stick, past half way, as its D-pad. FES sends the stick and the
 // D-pad apart, and most games from before the DualShock read only the D-pad.
-wire stickDpad1 = multitap ? multitapDigital : ((PadPortDS1 & ~padMode[0]) | (status[48:45] == 4'b0010));
-wire stickDpad2 = multitap ? multitapDigital : ((PadPortDS2 & ~padMode[1]) | (status[52:49] == 4'b0010));
+// The Digital pad does the same in joypad_pad.vhd.
+wire stickDpad1 = multitap ? multitapDigital : (PadPortDS1 & ~padMode[0]);
+wire stickDpad2 = multitap ? multitapDigital : (PadPortDS2 & ~padMode[1]);
 
 // Right, left, down, up, as in the joystick word. A direction held on the D-pad
 // wins over the stick's on the same axis.
