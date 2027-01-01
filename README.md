@@ -1,3 +1,20 @@
+**This is the [FES](https://github.com/fes-system/fes) version, for the DE25-Nano.** It builds the PlayStation as `mister.psx`, from [MiSTer-devel/PSX_MiSTer](https://github.com/MiSTer-devel/PSX_MiSTer). The work is on the `fes` branch.
+
+What FES changed:
+
+- The GPU's memory is in the DE25's FPGA-only LPDDR4, which answers in time for busy scenes.
+- Two GPU faults are fixed: polygon lines that start left of the screen are drawn, and a reset of the command buffer drops a polygon or rectangle that is still waiting for parameters.
+- Both sticks, L2, R2, L3 and R3 work, and the four face buttons are where a PlayStation pad has them. The left stick also works as the D-pad in digital mode.
+- FES scales and deinterlaces the picture itself, so those options and the 480i to 480p hack are gone. So is fast forward.
+- The SDRAM controller keeps the timing that the DE25's memory chips need.
+- You supply the BIOS and the discs.
+
+Every change, with its reason, is in [fes/README.md](fes/README.md). Games tested on FES are listed at [fes-system.org](https://fes-system.org/cores/).
+
+The rest of this page is upstream's and describes the MiSTer build. Its installation steps and some of its features don't apply to FES.
+
+---
+
 # [Playstation](https://en.wikipedia.org/wiki/PlayStation_(console)) for [MiSTer Platform](https://github.com/MiSTer-devel/Main_MiSTer/wiki)
 
 ## Hardware Requirements
