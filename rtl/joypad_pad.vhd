@@ -702,9 +702,11 @@ begin
                               receiveBuffer(7) <= '0';
                            end if;
                            
-                           if (digitalPadSave = '1') then
+                           if (digitalPadSave = '1' and joypad.KeyLeft = '0' and joypad.KeyRight = '0') then -- FES: a held D-pad direction wins
                               if (to_integer(joypad.Analog1X) <= -64) then receiveBuffer(7) <= '0'; end if;
                               if (to_integer(joypad.Analog1X) >=  64) then receiveBuffer(5) <= '0'; end if;
+                           end if;
+                           if (digitalPadSave = '1' and joypad.KeyUp = '0' and joypad.KeyDown = '0') then
                               if (to_integer(joypad.Analog1Y) <= -64) then receiveBuffer(4) <= '0'; end if;
                               if (to_integer(joypad.Analog1Y) >=  64) then receiveBuffer(6) <= '0'; end if;
                            end if;

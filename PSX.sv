@@ -405,7 +405,7 @@ parameter CONF_STR = {
 	"J1,Triangle(NeGcon B),O(Gun Fire|NeGcon A),X(Gun B|NeGcon I),[](NeGcon II),Select,Start(Gun A),L1,R1,L2,R2,L3,R3,Savestates,Fastforward,Pause(Core),Toggle Dualshock;",
 	// FES: a pad's A, B, X, Y are its bottom, right, left and top buttons, so each
 	// PlayStation button is where a real pad has it. Upstream: X,A,B,Y (SNES places).
-	"jn,Y,B,A,X,Select,Start,L,R;",
+	"jn,Y,B,A,X,Select,Start,L,R,L2,R2,L3,R3;",
 	"I,",
 	"Load=DPAD Up|Save=Down|Slot=L+R,",
 	"Active Slot 1,",
@@ -853,6 +853,23 @@ wire multitapAnalog  = (status[57:56] == 2'b10);
 wire [1:0] padMode;
 reg  [1:0] padMode_1;
 
+// FES: a DualShock with its light off, or a pad on a digital multitap,
+// takes the left stick, past half way, as its D-pad. FES sends the stick and the
+// D-pad apart, and most games from before the DualShock read only the D-pad.
+// The Digital pad does the same in joypad_pad.vhd.
+wire stickDpad1 = multitap ? multitapDigital : (PadPortDS1 & ~padMode[0]);
+wire stickDpad2 = multitap ? multitapDigital : (PadPortDS2 & ~padMode[1]);
+
+// Right, left, down, up, as in the joystick word. A direction held on the D-pad
+// wins over the stick's on the same axis.
+function automatic [3:0] dpadOrStick(input [3:0] dpad, input use_stick, input signed [7:0] x, input signed [7:0] y);
+	dpadOrStick = dpad;
+	if (use_stick && dpad[1:0] == 2'b00) dpadOrStick[1:0] = {x <= -8'sd64, x >= 8'sd64};
+	if (use_stick && dpad[3:2] == 2'b00) dpadOrStick[3:2] = {y <= -8'sd64, y >= 8'sd64};
+endfunction
+
+wire [3:0] dpad1 = dpadOrStick(joy[3:0],  stickDpad1, joystick_analog_l0[7:0], joystick_analog_l0[15:8]);
+wire [3:0] dpad2 = dpadOrStick(joy2[3:0], stickDpad2, joystick_analog_l1[7:0], joystick_analog_l1[15:8]);
 
 wire resetFromCD;
 
@@ -1182,10 +1199,10 @@ psx
    .KeySquare  ({joy4[7] ,joy3[7] ,joy2[7] ,joy[7] }),
    .KeySelect  ({joy4[8] ,joy3[8] ,joy2[8] ,joy[8] }),
    .KeyStart   ({joy4[9] ,joy3[9] ,joy2[9] ,joy[9] }),
-   .KeyRight   ({joy4[0] ,joy3[0] ,joy2[0] ,joy[0] }),
-   .KeyLeft    ({joy4[1] ,joy3[1] ,joy2[1] ,joy[1] }),
-   .KeyUp      ({joy4[3] ,joy3[3] ,joy2[3] ,joy[3] }),
-   .KeyDown    ({joy4[2] ,joy3[2] ,joy2[2] ,joy[2] }),
+   .KeyRight   ({joy4[0] ,joy3[0] ,dpad2[0],dpad1[0]}),
+   .KeyLeft    ({joy4[1] ,joy3[1] ,dpad2[1],dpad1[1]}),
+   .KeyUp      ({joy4[3] ,joy3[3] ,dpad2[3],dpad1[3]}),
+   .KeyDown    ({joy4[2] ,joy3[2] ,dpad2[2],dpad1[2]}),
    .KeyR1      ({joy4[11],joy3[11],joy2[11],joy[11]}),
    .KeyR2      ({joy4[13],joy3[13],joy2[13],joy[13]}),
    .KeyR3      ({joy4[15],joy3[15],joy2[15],joy[15]}),

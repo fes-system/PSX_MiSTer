@@ -12,7 +12,10 @@ standing = "experimental"
 upstream_repo = "https://github.com/MiSTer-devel/PSX_MiSTer"
 mirror_branch = "main"  # upstream PSX_MiSTer has no master branch
 credits = ["Robert Peip (FPGAzumSpass), the original PSX core", "Sorgelig and the MiSTer-devel contributors"]               # upstream authors, one short line each
-interfaces = [{ id = "fes.mister-shell", major = 1, minor = 5 }]  # 1.4 DDRAM (GPU VRAM), 1.5 pll2 (video clock)
+interfaces = [
+  { id = "fes.mister-shell", major = 1, minor = 5 },  # 1.4 DDRAM (GPU VRAM), 1.5 pll2 (video clock)
+  { id = "fes.gamepad.analog", major = 1, minor = 0 },  # both sticks, L2, R2, L3, R3
+]
 
 [media_profile]
 extensions = [".cue", ".chd", ".exe"]
