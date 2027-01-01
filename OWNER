@@ -1,0 +1,5 @@
+owner: claude / FES project / thread "Fix swapped PSX X and O"
+purpose: kit test of the PSX core's pad buttons (fes-distribution PR 114, PSX_MiSTer PR 21) with our own pad view program
+created: 2027-01-01
+expires: 2027-01-15
+keep: runs/*/logs, runs/*/out, scripts, OWNER. wt and bin can go when the job is done
