@@ -403,7 +403,9 @@ parameter CONF_STR = {
 	"-   ;",
 	"R0,Reset;",
 	"J1,Triangle(NeGcon B),O(Gun Fire|NeGcon A),X(Gun B|NeGcon I),[](NeGcon II),Select,Start(Gun A),L1,R1,L2,R2,L3,R3,Savestates,Fastforward,Pause(Core),Toggle Dualshock;",
-	"jn,X,A,B,Y,Select,Start,L,R;",
+	// FES: a pad's A, B, X, Y are its bottom, right, left and top buttons, so each
+	// PlayStation button is where a real pad has it. Upstream: X,A,B,Y (SNES places).
+	"jn,Y,B,A,X,Select,Start,L,R;",
 	"I,",
 	"Load=DPAD Up|Save=Down|Slot=L+R,",
 	"Active Slot 1,",
